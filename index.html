@@ -1,0 +1,3788 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>초등학교 4학년 지진 안전 대피 시뮬레이션</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --accent: #f59e0b;
+      --danger: #ef4444;
+      --success: #10b981;
+      --bg: #eef6ff;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+      user-select: none;
+    }
+
+    body {
+      background: linear-gradient(135deg, #dbeafe 0%, #f0f9ff 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 980px;
+      background: var(--card);
+      border-radius: 28px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.14);
+      border: 4px solid #bfdbfe;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* 상단 상태바 */
+    .top-bar {
+      background: linear-gradient(90deg, #1e3a8a 0%, #1d4ed8 100%);
+      color: #ffffff;
+      padding: 14px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .top-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .hearts-box {
+      background: rgba(255, 255, 255, 0.16);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 1.05rem;
+      letter-spacing: 2px;
+    }
+
+    .stage-pill {
+      background: #3b82f6;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: bold;
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.2);
+    }
+
+    /* 영역 설명 배너 (1a~4a 구체적 한 줄 설명) */
+    .domain-banner {
+      background: #eff6ff;
+      border-bottom: 2px solid #dbeafe;
+      padding: 10px 22px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.94rem;
+    }
+
+    .domain-banner.active {
+      display: flex;
+    }
+
+    .domain-code {
+      background: var(--primary);
+      color: white;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    .domain-desc {
+      color: #1e3a8a;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .view {
+      display: none;
+      padding: 24px;
+      animation: fadeUp 0.35s ease;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes quake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-7px, -4px) rotate(-0.8deg); }
+      30% { transform: translate(7px, 4px) rotate(0.8deg); }
+      45% { transform: translate(-8px, 3px) rotate(-0.6deg); }
+      60% { transform: translate(8px, -3px) rotate(0.6deg); }
+      75% { transform: translate(-5px, 4px) rotate(-0.4deg); }
+      90% { transform: translate(5px, -2px) rotate(0.4deg); }
+    }
+
+    .quake-active {
+      animation: quake 0.4s infinite;
+    }
+
+    /* 버튼 공통 */
+    .btn {
+      background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+      color: #ffffff;
+      border: none;
+      padding: 13px 26px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: all 0.18s;
+      box-shadow: 0 5px 0 #1e40af, 0 8px 16px rgba(37, 99, 235, 0.25);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.05);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #1e40af;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-danger {
+      background: linear-gradient(180deg, #f87171 0%, #ef4444 100%);
+      box-shadow: 0 6px 0 #b91c1c, 0 10px 20px rgba(239, 68, 68, 0.35);
+      font-size: 1.2rem;
+      padding: 15px 30px;
+    }
+
+    .btn-success {
+      background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+      box-shadow: 0 5px 0 #047857, 0 8px 16px rgba(16, 185, 129, 0.28);
+    }
+
+    /* 0. 사전 학습 안내장 화면 */
+    .notice-paper {
+      background: #fffbeb;
+      border: 3px dashed #f59e0b;
+      border-radius: 22px;
+      padding: 26px 28px;
+      box-shadow: inset 0 0 24px rgba(251, 191, 36, 0.12);
+    }
+
+    .notice-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #fde68a;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+
+    .notice-title {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: #92400e;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .notice-tag {
+      background: #fef3c7;
+      color: #b45309;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      border: 1px solid #fcd34d;
+    }
+
+    .notice-prose {
+      font-size: 1.04rem;
+      line-height: 1.85;
+      color: #334155;
+      background: #ffffff;
+      padding: 20px 22px;
+      border-radius: 16px;
+      border: 1px solid #fde68a;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .notice-prose strong {
+      color: #1d4ed8;
+      background: #eff6ff;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .name-form {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .name-form input {
+      padding: 12px 18px;
+      font-size: 1.05rem;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      width: 230px;
+      text-align: center;
+      user-select: text;
+    }
+
+    .name-form input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    /* 실제 아동 만화 컷 프레임 */
+    .comic-frame {
+      border: 4px solid #1e293b;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #f8fafc;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 0 #1e293b;
+    }
+
+    .comic-panel-wrap {
+      position: relative;
+      width: 100%;
+      background: #e0f2fe;
+    }
+
+    .comic-scene-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 350px;
+    }
+
+    .scene-caption-bar {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 8px 18px;
+      font-size: 0.92rem;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .dialogue-strip {
+      background: #ffffff;
+      border-top: 3px solid #1e293b;
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .comic-speech {
+      background: #f8fafc;
+      border: 2.5px solid #1e293b;
+      border-radius: 16px;
+      padding: 11px 14px;
+      font-size: 0.96rem;
+      line-height: 1.5;
+      color: #0f172a;
+    }
+
+    .speaker-tag {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+      color: #ffffff;
+    }
+
+    .tag-jaewook { background: #2563eb; }
+    .tag-minji { background: #db2777; }
+    .tag-teacher { background: #0d9488; }
+
+    .comic-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 20px;
+      background: #f1f5f9;
+      border-top: 2px solid #cbd5e1;
+    }
+
+    /* 인터랙티브 활동 박스 */
+    .activity-box {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 20px;
+      padding: 22px;
+      margin-top: 12px;
+    }
+
+    .activity-title {
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .activity-guide {
+      font-size: 0.95rem;
+      color: #475569;
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+
+    .feedback-toast {
+      margin-top: 14px;
+      padding: 13px 16px;
+      border-radius: 12px;
+      font-size: 0.96rem;
+      line-height: 1.5;
+      display: none;
+      font-weight: 600;
+    }
+
+    .feedback-toast.ok {
+      display: block;
+      background: #ecfdf5;
+      border: 2px solid #6ee7b7;
+      color: #065f46;
+    }
+
+    .feedback-toast.err {
+      display: block;
+      background: #fef2f2;
+      border: 2px solid #fca5a5;
+      color: #991b1b;
+    }
+
+    /* 1a 활동: 나만의 지진 대비 가방 챙기기 */
+    .bag-layout {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .items-shelf {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .pack-item-btn {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.16s;
+    }
+
+    .pack-item-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: #eff6ff;
+      transform: translateY(-2px);
+    }
+
+    .pack-item-btn.packed {
+      border-color: var(--success);
+      background: #dcfce7;
+      opacity: 0.7;
+      cursor: default;
+    }
+
+    .pack-item-emoji {
+      font-size: 1.7rem;
+    }
+
+    .pack-item-info strong {
+      display: block;
+      font-size: 0.94rem;
+      color: #0f172a;
+    }
+
+    .pack-item-info span {
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+
+    .backpack-zone {
+      background: #fffbeb;
+      border: 3px solid #f59e0b;
+      border-radius: 18px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .bag-slots-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      margin-top: 10px;
+      min-height: 76px;
+    }
+
+    .bag-tag {
+      background: #fef3c7;
+      border: 1.5px solid #d97706;
+      color: #92400e;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: bold;
+    }
+
+    /* 1a 연결 지도 & 순서 배열 */
+    .dnd-board {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .drop-slots, .drag-pool {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .drop-slot {
+      background: #ffffff;
+      border: 2px dashed #94a3b8;
+      border-radius: 14px;
+      padding: 11px 13px;
+      min-height: 58px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .drop-slot.filled {
+      border-style: solid;
+      border-color: var(--success);
+      background: #ecfdf5;
+    }
+
+    .slot-label {
+      font-size: 0.9rem;
+      font-weight: bold;
+      color: #334155;
+    }
+
+    .slot-target {
+      font-size: 0.84rem;
+      color: #64748b;
+      background: #f1f5f9;
+      padding: 5px 9px;
+      border-radius: 8px;
+      min-width: 110px;
+      text-align: center;
+    }
+
+    .drag-chip {
+      background: #eff6ff;
+      border: 2px solid #3b82f6;
+      color: #1e3a8a;
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-weight: bold;
+      font-size: 0.92rem;
+      cursor: grab;
+    }
+
+    .drag-chip.selected-chip {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .drag-chip.used {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .seq-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .seq-card {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 14px 10px;
+      cursor: pointer;
+      text-align: center;
+      position: relative;
+    }
+
+    .seq-card.picked {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .seq-badge {
+      position: absolute;
+      top: -10px;
+      left: 10px;
+      background: var(--primary);
+      color: white;
+      width: 25px;
+      height: 25px;
+      border-radius: 50%;
+      font-weight: 800;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 2a 활동: 꾹 누르기 방어 & 집/놀이터 장소 선택 시뮬레이션 */
+    .hold-arena {
+      background: #fff7ed;
+      border: 2px solid #fdba74;
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .progress-track {
+      width: 100%;
+      max-width: 420px;
+      height: 24px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      margin: 12px auto;
+      overflow: hidden;
+      border: 2px solid #94a3b8;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #10b981);
+      transition: width 0.08s linear;
+    }
+
+    .hold-btn {
+      background: #ea580c;
+      color: white;
+      border: none;
+      padding: 15px 28px;
+      border-radius: 16px;
+      font-size: 1.08rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #9a3412;
+    }
+
+    .hold-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #9a3412;
+    }
+
+    .sim-place-box {
+      margin-top: 22px;
+      border-top: 2px dashed #cbd5e1;
+      padding-top: 18px;
+    }
+
+    .sim-scene-frame {
+      background: #ffffff;
+      border: 3px solid #94a3b8;
+      border-radius: 18px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.06);
+    }
+
+    .sim-scene-frame svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 270px;
+    }
+
+    .spot-choice-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .spot-choice-btn {
+      background: #ffffff;
+      border: 2.5px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 12px 10px;
+      cursor: pointer;
+      text-align: center;
+      font-weight: 800;
+      font-size: 0.94rem;
+      color: #1e293b;
+      transition: all 0.16s;
+    }
+
+    .spot-choice-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: #eff6ff;
+      transform: translateY(-2px);
+    }
+
+    .spot-choice-btn.safe-done {
+      border-color: var(--success);
+      background: #dcfce7;
+      color: #065f46;
+      cursor: default;
+    }
+
+    /* 2a 세 컷 만화 총정리 + 세부 상황 아코디언 카드 */
+    .three-cut-wrap {
+      background: #f5f5f0;
+      border: 2.5px solid #cbd5e1;
+      border-radius: 20px;
+      padding: 20px;
+      margin-top: 18px;
+    }
+
+    .three-cut-pill {
+      display: inline-block;
+      background: #e2e8d5;
+      color: #3f6212;
+      font-size: 0.84rem;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+
+    .three-cut-heading {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: #1e293b;
+      margin-bottom: 14px;
+    }
+
+    .three-cut-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .cut-summary-card {
+      background: #ffffff;
+      border: 2px solid #94a3b8;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .cut-summary-card svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .cut-summary-caption {
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #166534;
+      background: #f8fafc;
+      border-top: 1.5px solid #e2e8f0;
+    }
+
+    .accordion-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+      margin-bottom: 18px;
+    }
+
+    .acc-item {
+      background: #e7e5e0;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      overflow: hidden;
+      transition: background 0.2s;
+    }
+
+    .acc-header {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 13px 16px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #1e293b;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .acc-header:hover {
+      background: #dcd9d0;
+    }
+
+    .acc-body {
+      display: none;
+      background: #ffffff;
+      padding: 16px;
+      border-top: 1.5px solid #cbd5e1;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .acc-item.open .acc-body {
+      display: flex;
+    }
+
+    .acc-illust {
+      width: 210px;
+      min-width: 210px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid #cbd5e1;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .acc-illust svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .acc-text {
+      font-size: 0.96rem;
+      line-height: 1.65;
+      color: #334155;
+    }
+
+    .acc-text strong {
+      color: #1d4ed8;
+      display: block;
+      margin-bottom: 5px;
+      font-size: 1.03rem;
+    }
+
+    /* 3a 활동: 심호흡 원 & 마음 온도계 */
+    .breath-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+    }
+
+    .breath-circle {
+      width: 145px;
+      height: 145px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #93c5fd 0%, #3b82f6 100%);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.08rem;
+      box-shadow: 0 0 25px rgba(59, 130, 246, 0.4);
+      transition: transform 4s ease-in-out, background 1s;
+      margin: 18px 0;
+    }
+
+    .breath-circle.inhale {
+      transform: scale(1.36);
+      background: radial-gradient(circle, #6ee7b7 0%, #10b981 100%);
+    }
+
+    .breath-circle.hold {
+      transform: scale(1.36);
+      background: radial-gradient(circle, #fde68a 0%, #f59e0b 100%);
+    }
+
+    .breath-circle.exhale {
+      transform: scale(1.0);
+      background: radial-gradient(circle, #93c5fd 0%, #2563eb 100%);
+    }
+
+    .thermo-bar {
+      width: 100%;
+      height: 22px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 16px;
+      border: 2px solid #94a3b8;
+    }
+
+    .thermo-fill {
+      height: 100%;
+      width: 90%;
+      background: #ef4444;
+      transition: width 0.5s, background 0.5s;
+    }
+
+    .thought-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .thought-card {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 14px;
+      cursor: pointer;
+      font-size: 0.94rem;
+      font-weight: 600;
+      line-height: 1.45;
+      transition: all 0.18s;
+      text-align: left;
+    }
+
+    .thought-card:hover {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .thought-card.done {
+      border-color: var(--success);
+      background: #ecfdf5;
+      pointer-events: none;
+    }
+
+    /* 4a 활동: 실감나는 3D 조작형 현장 점검 */
+    .inspect-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .inspect-card {
+      background: #ffffff;
+      border: 3px solid #fca5a5;
+      border-radius: 18px;
+      padding: 16px;
+      text-align: center;
+      transition: all 0.25s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.05);
+    }
+
+    .inspect-card.resolved {
+      border-color: var(--success);
+      background: #ecfdf5;
+    }
+
+    .inspect-name {
+      font-weight: 800;
+      font-size: 1.06rem;
+      margin-bottom: 5px;
+      color: #0f172a;
+    }
+
+    .inspect-desc {
+      font-size: 0.88rem;
+      color: #475569;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+
+    /* 4a-1 ① 실제 차단기 레버 끌어내리기 UI */
+    .breaker-stage {
+      width: 240px;
+      height: 175px;
+      background: linear-gradient(145deg, #e2e8f0, #cbd5e1);
+      border: 3px solid #475569;
+      border-radius: 14px;
+      padding: 10px;
+      box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.8), 0 6px 12px rgba(0, 0, 0, 0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .breaker-status-badge {
+      padding: 3px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 900;
+      background: #fee2e2;
+      color: #dc2626;
+      border: 1.5px solid #ef4444;
+    }
+
+    .breaker-status-badge.off {
+      background: #dcfce7;
+      color: #15803d;
+      border-color: #22c55e;
+    }
+
+    .breaker-track {
+      width: 72px;
+      height: 112px;
+      background: #1e293b;
+      border-radius: 10px;
+      padding: 6px;
+      position: relative;
+      box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .breaker-track span {
+      font-size: 0.72rem;
+      font-weight: 900;
+      color: #94a3b8;
+    }
+
+    .breaker-lever {
+      position: absolute;
+      top: 8px;
+      left: 6px;
+      right: 6px;
+      height: 38px;
+      background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+      border: 2px solid #7f1d1d;
+      border-radius: 7px;
+      color: #ffffff;
+      font-size: 0.82rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      box-shadow: 0 4px 0 #7f1d1d, 0 6px 10px rgba(0, 0, 0, 0.4);
+      touch-action: none;
+    }
+
+    .breaker-lever:active {
+      cursor: grabbing;
+    }
+
+    .breaker-lever.pulled {
+      background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+      border-color: #064e3b;
+      box-shadow: 0 3px 0 #064e3b;
+      cursor: default;
+    }
+
+    /* 4a-1 ② 캐릭터 머리 위에 가방 얹어주기 인터랙티브 스테이지 */
+    .bag-head-stage {
+      width: 270px;
+      height: 175px;
+      background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%);
+      border: 3px solid #d97706;
+      border-radius: 14px;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 10px;
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .head-drop-zone {
+      position: absolute;
+      top: 22px;
+      left: 118px;
+      width: 82px;
+      height: 38px;
+      border: 2.5px dashed #dc2626;
+      border-radius: 12px;
+      background: rgba(254, 226, 226, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #b91c1c;
+      z-index: 3;
+      transition: all 0.2s;
+    }
+
+    .head-drop-zone.done {
+      border: none;
+      background: transparent;
+    }
+
+    .draggable-bag-item {
+      position: absolute;
+      bottom: 12px;
+      left: 14px;
+      width: 72px;
+      height: 58px;
+      cursor: grab;
+      z-index: 5;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.25));
+      transition: transform 0.15s;
+    }
+
+    .draggable-bag-item:hover {
+      transform: scale(1.06);
+    }
+
+    .draggable-bag-item.placed-on-head {
+      top: 18px;
+      left: 123px;
+      bottom: auto;
+      cursor: default;
+      transform: none;
+    }
+
+    .action-mini-btn {
+      background: #ef4444;
+      color: white;
+      border: none;
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-weight: bold;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    /* 미션 4-2: 독립적인 대형 복도 유리 파편 회피 키보드 게임 */
+    .corridor-game-panel {
+      background: #0f172a;
+      color: #ffffff;
+      border: 4px solid #334155;
+      border-radius: 22px;
+      padding: 22px;
+      margin-top: 18px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
+    }
+
+    .corridor-hud {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 10px 16px;
+      border-radius: 12px;
+    }
+
+    .corridor-board {
+      width: 100%;
+      max-width: 740px;
+      margin: 0 auto;
+      background: linear-gradient(180deg, #cbd5e1 0%, #94a3b8 100%);
+      border: 4px solid #475569;
+      border-radius: 16px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .c-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: 0 3px 0 #cbd5e1;
+    }
+
+    .c-cell.start-cell {
+      background: #dbeafe;
+      border-color: #3b82f6;
+    }
+
+    .c-cell.exit-cell {
+      background: #dcfce7;
+      border-color: #10b981;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.55);
+    }
+
+    .c-cell.glass-cell {
+      background: #fee2e2;
+      border-color: #f87171;
+    }
+
+    .c-cell.wall-cell {
+      background: #475569;
+      border-color: #1e293b;
+      box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    .key-controls-bar {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-top: 16px;
+    }
+
+    .key-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .dir-btn {
+      width: 54px;
+      height: 48px;
+      border-radius: 12px;
+      border: 2px solid #64748b;
+      background: #1e293b;
+      color: #ffffff;
+      font-size: 1.25rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #020617;
+    }
+
+    .dir-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #020617;
+    }
+
+    /* 마지막 총정리 O/X 퀴즈 스타일 */
+    .ox-quiz-card {
+      background: #ffffff;
+      border: 3px solid #93c5fd;
+      border-radius: 22px;
+      padding: 24px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.12);
+    }
+
+    .ox-progress-badge {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1e40af;
+      font-weight: 900;
+      font-size: 0.92rem;
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .ox-question-text {
+      font-size: 1.26rem;
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1.6;
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+      min-height: 105px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ox-buttons-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      max-width: 520px;
+      margin: 0 auto 16px;
+    }
+
+    .ox-btn {
+      border: none;
+      border-radius: 20px;
+      padding: 22px 16px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.16s, box-shadow 0.16s;
+      color: #ffffff;
+    }
+
+    .ox-btn:hover:not(:disabled) {
+      transform: translateY(-3px);
+    }
+
+    .ox-btn:disabled {
+      opacity: 0.65;
+      cursor: default;
+    }
+
+    .ox-btn-o {
+      background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+      box-shadow: 0 7px 0 #1e3a8a;
+    }
+
+    .ox-btn-x {
+      background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+      box-shadow: 0 7px 0 #991b1b;
+    }
+
+    .ox-symbol {
+      font-size: 3.1rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .ox-label {
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    /* 폭죽 + 정답! / 오답 X 표시 오버레이 배너 */
+    .quiz-result-banner {
+      display: none;
+      margin: 14px auto 0;
+      max-width: 620px;
+      border-radius: 18px;
+      padding: 18px 20px;
+      animation: popScale 0.32s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+      position: relative;
+      z-index: 5;
+    }
+
+    @keyframes popScale {
+      0% { transform: scale(0.65); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .quiz-result-banner.correct {
+      display: block;
+      background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+      border: 3px solid #10b981;
+      color: #065f46;
+    }
+
+    .quiz-result-banner.wrong {
+      display: block;
+      background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+      border: 3px solid #ef4444;
+      color: #991b1b;
+    }
+
+    .result-big-mark {
+      font-size: 2.3rem;
+      font-weight: 900;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    /* 폭죽 파티클 애니메이션 */
+    .fireworks-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+      overflow: hidden;
+    }
+
+    .fw-particle {
+      position: absolute;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      animation: fwBurst 1.05s ease-out forwards;
+    }
+
+    @keyframes fwBurst {
+      0% {
+        transform: translate(0, 0) scale(1.2);
+        opacity: 1;
+      }
+      80% {
+        opacity: 1;
+      }
+      100% {
+        transform: translate(var(--dx), var(--dy)) scale(0.2);
+        opacity: 0;
+      }
+    }
+
+    /* 엔딩: 배지, 점수표, 수료증 */
+    .badges-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .badge-item {
+      background: #f8fafc;
+      border: 2px solid #93c5fd;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .badge-emoji {
+      font-size: 2.2rem;
+    }
+
+    .badge-info h4 {
+      font-size: 0.98rem;
+      color: #1e3a8a;
+      margin-bottom: 3px;
+    }
+
+    .badge-info p {
+      font-size: 0.82rem;
+      color: #475569;
+      line-height: 1.35;
+    }
+
+    .score-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 22px;
+      font-size: 0.92rem;
+    }
+
+    .score-table th, .score-table td {
+      border: 1px solid #cbd5e1;
+      padding: 10px 12px;
+      text-align: left;
+    }
+
+    .score-table th {
+      background: #eff6ff;
+      color: #1e3a8a;
+    }
+
+    .cert-box {
+      border: 6px double #f59e0b;
+      background: #fffbeb;
+      border-radius: 22px;
+      padding: 26px 22px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .cert-title {
+      font-size: 1.65rem;
+      font-weight: 900;
+      color: #b45309;
+      margin: 8px 0 12px;
+    }
+
+    .cert-student {
+      font-size: 1.4rem;
+      font-weight: 800;
+      text-decoration: underline;
+      text-underline-offset: 6px;
+      margin-bottom: 12px;
+    }
+
+    .cert-text {
+      font-size: 1rem;
+      line-height: 1.7;
+      color: #334155;
+    }
+
+    /* 하트 소진 모달 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 28px;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+      border: 4px solid #fca5a5;
+    }
+
+    @media (max-width: 760px) {
+      .bag-layout, .dnd-board, .three-cut-grid, .inspect-grid, .badges-row, .thought-cards, .seq-cards, .dialogue-strip, .spot-choice-row, .ox-buttons-row {
+        grid-template-columns: 1fr;
+      }
+      .items-shelf {
+        grid-template-columns: 1fr;
+      }
+      .inspect-card.full-span {
+        grid-column: span 1 !important;
+      }
+      .acc-body {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .acc-illust {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="fireworks-layer" id="fireworksLayer"></div>
+
+  <div class="app-shell" id="appShell">
+    <!-- 상단 바 -->
+    <div class="top-bar">
+      <div class="top-title">🏫 초등 4학년 지진 안전 대피 시뮬레이션</div>
+      <div class="status-group">
+        <div class="hearts-box" id="heartsDisplay" title="남은 하트">❤️❤️❤️❤️❤️</div>
+        <div class="stage-pill" id="stagePill">학습 안내</div>
+      </div>
+    </div>
+
+    <!-- 영역 설명 배너 (1a~4a 구체적 한 줄 설명) -->
+    <div class="domain-banner" id="domainBanner">
+      <span class="domain-code" id="domainCode">1a</span>
+      <span class="domain-desc" id="domainDesc"></span>
+    </div>
+
+    <!-- 0. 사전 학습 안내장 화면 -->
+    <section class="view active" id="viewNotice">
+      <div class="notice-paper">
+        <div class="notice-header">
+          <div class="notice-title">📋 오늘의 지진 안전 탐험 안내장</div>
+          <span class="notice-tag">초등학교 4학년 안전 교육</span>
+        </div>
+
+        <div class="notice-prose">
+          안녕, 4학년 친구들! 오늘 우리가 함께 배울 지진 안전 시뮬레이션 안내장이야.<br /><br />
+          지진은 예고 없이 갑자기 찾아오지만, 우리가 미리 알고 준비하면 스스로와 친구들을 안전하게 지킬 수 있단다. 오늘 이야기는 네 가지 중요한 내용으로 구성되어 있어.<br /><br />
+          첫째, 지진 발생 시 사람들을 서로 연결하거나 함께 있도록 미리 만날 장소를 정하고, 안전 수칙과 안전 장비 사용법·비상 가방 준비를 익히는 <strong>1. 지역사회 연결 계획 수립</strong>이야.
+          둘째, 집·교실·극장 같은 실내와 공원·거리·계단 같은 실외, 그리고 휠체어나 엘리베이터를 이용할 때 사람이 직접 할 수 있는 물리적 보호 행동인 <strong>2. 개인 보호 행동</strong>을 배울 거야.
+          셋째, 지진의 큰 흔들림 속에서도 공포에 휩싸이지 않고 침착함을 유지하며 감정적으로 자신을 보호하는 능력인 <strong>3. 정서적·감정적 행동</strong>을 연습해 볼 거야.
+          마지막 넷째는 추가 부상이나 화재·낙하물 피해를 방지하고 주변의 피해를 점검하는 <strong>4. 피해 통제 및 평가</strong>란다.<br /><br />
+          자, 이제 똑똑하고 야무진 <strong>재욱이</strong>와 겁이 많지만 마음이 따뜻한 <strong>민지</strong>와 함께 지진 안전 탐험을 시작해 볼까?
+        </div>
+
+        <div class="name-form">
+          <input type="text" id="studentNameInput" placeholder="이름을 입력하세요 (예: 이서준)" maxlength="10" />
+          <button class="btn" onclick="startComicIntro()">만화 이야기 시작하기 ▶</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 만화 컷 + 단계별 미션 통합 뷰 -->
+    <section class="view" id="viewStory">
+      <div class="comic-frame" id="comicFrame">
+        <div class="scene-caption-bar">
+          <span id="sceneCaption">장면 1. 아침 등굣길</span>
+          <span id="cutIndicator">컷 1 / 2</span>
+        </div>
+        <div class="comic-panel-wrap" id="comicSceneHost"></div>
+        <div class="dialogue-strip" id="dialogueStrip"></div>
+        <div class="comic-controls">
+          <span style="font-size: 0.88rem; color: #64748b; font-weight: bold;">💡 장면과 대사를 읽고 다음으로 넘어가세요</span>
+          <button class="btn" id="nextCutBtn" onclick="nextComicCut()">다음 컷 ▶</button>
+        </div>
+      </div>
+
+      <div id="interactiveHost"></div>
+    </section>
+
+    <!-- 최종 엔딩 화면 (배지 + 점수표 + 수료증) -->
+    <section class="view" id="viewEnding">
+      <div class="comic-frame">
+        <div class="scene-caption-bar">
+          <span>엔딩. 건물에서 멀리 떨어진 운동장 한가운데 모인 우리 반!</span>
+          <span>완결</span>
+        </div>
+        <div class="comic-panel-wrap" id="endingSceneHost"></div>
+        <div class="dialogue-strip">
+          <div class="comic-speech">
+            <span class="speaker-tag tag-minji">민지</span><br />
+            재욱아, 네가 옆에서 침착하게 도와준 덕분에 무섭지 않게 대피할 수 있었어! 정말 고마워!
+          </div>
+          <div class="comic-speech">
+            <span class="speaker-tag tag-jaewook">재욱</span><br />
+            우리가 수업 시간에 배운 1a부터 4a까지의 약속을 잘 지킨 덕분이야! 모두 무사해서 다행이야!
+          </div>
+        </div>
+      </div>
+
+      <h3 style="margin-bottom: 12px; font-size: 1.2rem; color: #1e3a8a;">🏅 영역별 지진 안전 달성 배지</h3>
+      <div class="badges-row">
+        <div class="badge-item">
+          <span class="badge-emoji">🎒</span>
+          <div class="badge-info">
+            <h4>1a. 지역사회 연결 계획 수립</h4>
+            <p>지진 대비 생존 가방을 챙기고 가족·이웃과의 집합 약속 및 안전 장비 사용법을 익힘</p>
+          </div>
+        </div>
+        <div class="badge-item">
+          <span class="badge-emoji">🛡️</span>
+          <div class="badge-info">
+            <h4>2a. 개인 보호 행동</h4>
+            <p>교실·집·놀이터 및 극장·계단·휠체어·엘리베이터 상황별 물리적 보호 행동을 익힘</p>
+          </div>
+        </div>
+        <div class="badge-item">
+          <span class="badge-emoji">💙</span>
+          <div class="badge-info">
+            <h4>3a. 정서적·감정적 행동</h4>
+            <p>공포에 휩싸이지 않고 호흡과 마음 다스리기로 침착함을 유지하며 감정적 자기 보호</p>
+          </div>
+        </div>
+        <div class="badge-item">
+          <span class="badge-emoji">🔍</span>
+          <div class="badge-info">
+            <h4>4a. 피해 통제 및 평가</h4>
+            <p>전기 차단기 내리기, 머리 위 가방 보호, 부상자 점검 및 방향키 유리 파편 회피 완수</p>
+          </div>
+        </div>
+      </div>
+
+      <h3 style="margin-bottom: 10px; font-size: 1.2rem; color: #1e3a8a;">📊 나의 지진 안전 활동 점수표</h3>
+      <table class="score-table">
+        <thead>
+          <tr>
+            <th>학습 영역</th>
+            <th>수행한 핵심 활동</th>
+            <th>달성 결과</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1a. 지역사회 연결 계획 수립</strong></td>
+            <td>나만의 지진 대비 가방 챙기기 · 안전 연결 지도 · 소화기 순서 배열</td>
+            <td>완료 (100점)</td>
+          </tr>
+          <tr>
+            <td><strong>2a. 개인 보호 행동</strong></td>
+            <td>교실 책상 밑 방어 · 집 식탁 밑 보호 · 놀이터 넓은 공터 대피 시뮬레이션</td>
+            <td>완료 (100점)</td>
+          </tr>
+          <tr>
+            <td><strong>3a. 정서적·감정적 행동</strong></td>
+            <td>민지와 함께하는 4-4-4 심호흡 & 마음 온도계 낮추기</td>
+            <td>완료 (100점)</td>
+          </tr>
+          <tr>
+            <td><strong>4a. 피해 통제 및 평가</strong></td>
+            <td>차단기 레버 내리기 · 머리 위 가방 얹기 · 부상자 점검 · 방향키 유리 회피 탈출</td>
+            <td>완료 (100점)</td>
+          </tr>
+          <tr>
+            <td><strong>총정리 O/X 퀴즈</strong></td>
+            <td>지진 안전 핵심 수칙 5문항 O/X 퀴즈 총정리</td>
+            <td id="quizScoreCell">완료</td>
+          </tr>
+          <tr style="background: #fef9c3; font-weight: bold;">
+            <td colspan="2">남은 생명력 하트 보너스 & 종합 평가</td>
+            <td id="finalScoreSummary">하트 5개 유지 / 최우수 지킴이</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="cert-box">
+        <div style="font-size: 3rem;">🎓</div>
+        <div class="cert-title">어린이 지진 안전 지킴이 수료증</div>
+        <div class="cert-student" id="certNameText">4학년 어린이</div>
+        <p class="cert-text">
+          위 학생은 <strong>1a. 지역사회 연결 계획 수립</strong>, <strong>2a. 개인 보호 행동</strong>,<br />
+          <strong>3a. 정서적·감정적 행동</strong>, <strong>4a. 피해 통제 및 평가</strong>의 모든 과정을 훌륭히 통과하여<br />
+          지진 발생 시 자신과 이웃을 지킬 수 있는 <strong>어린이 지진 안전 지킴이</strong>임을 인증합니다.
+        </p>
+      </div>
+
+      <div style="text-align: center;">
+        <button class="btn" onclick="location.reload()">처음부터 다시 탐험하기 ↻</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 하트 0개 회복 응원 모달 -->
+  <div class="modal-backdrop" id="heartModal">
+    <div class="modal-card">
+      <div style="font-size: 3.5rem; margin-bottom: 10px;">💖</div>
+      <h3 style="font-size: 1.4rem; color: #dc2626; margin-bottom: 10px;">하트가 모두 떨어졌어요!</h3>
+      <p style="font-size: 1rem; line-height: 1.6; color: #334155; margin-bottom: 20px;">
+        괜찮아! 실수하면서 배우는 거니까 포기하지 말자.<br />
+        재욱이와 선생님이 응원 하트 <strong>2개(❤️❤️)</strong>를 채워줄게! 다시 도전해 보자!
+      </p>
+      <button class="btn btn-success" onclick="refillHearts()">하트 2개 받고 이어하기 ▶</button>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================
+       귀여운 아동 만화 캐릭터 헬퍼 함수 (모든 SVG 독립 완결형)
+    ========================================================= */
+    function drawJaewookStand(x, y, scale = 1, pose = "walk") {
+      const armsMarkup = pose === "cheer"
+        ? `
+          <path d="M12 72 Q-8 46 -12 32" fill="none" stroke="#4299e1" stroke-width="13" stroke-linecap="round"/>
+          <path d="M12 72 Q-8 46 -12 32" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="-13" cy="29" r="7" fill="#fde0c2" stroke="#1e293b" stroke-width="2.2"/>
+          <path d="M56 72 Q76 46 80 32" fill="none" stroke="#4299e1" stroke-width="13" stroke-linecap="round"/>
+          <circle cx="81" cy="29" r="7" fill="#fde0c2" stroke="#1e293b" stroke-width="2.2"/>
+        `
+        : pose === "bagHead"
+        ? `
+          <rect x="6" y="-22" width="56" height="22" rx="8" fill="#5da698" stroke="#1e293b" stroke-width="2.5"/>
+          <rect x="14" y="-15" width="40" height="10" rx="4" fill="#76b8ab" stroke="#1e293b" stroke-width="1.8"/>
+          <path d="M12 72 Q-4 34 10 4" fill="none" stroke="#4299e1" stroke-width="12" stroke-linecap="round"/>
+          <circle cx="10" cy="2" r="6.5" fill="#fde0c2" stroke="#1e293b" stroke-width="2.2"/>
+          <path d="M56 72 Q72 34 58 4" fill="none" stroke="#4299e1" stroke-width="12" stroke-linecap="round"/>
+          <circle cx="58" cy="2" r="6.5" fill="#fde0c2" stroke="#1e293b" stroke-width="2.2"/>
+        `
+        : `
+          <rect x="-12" y="84" width="22" height="28" rx="4" fill="#f87171" stroke="#1e293b" stroke-width="2.4"/>
+          <rect x="-9" y="86" width="5" height="24" fill="#ffffff"/>
+          <path d="M14 72 L2 96" stroke="#4299e1" stroke-width="13" stroke-linecap="round"/>
+          <circle cx="2" cy="99" r="7" fill="#fde0c2" stroke="#1e293b" stroke-width="2.2"/>
+          <path d="M54 72 Q66 84 48 86" fill="none" stroke="#4299e1" stroke-width="13" stroke-linecap="round"/>
+          <circle cx="46" cy="85" r="7" fill="#fde0c2" stroke="#1e293b" stroke-width="2.2"/>
+        `;
+
+      return `
+        <g transform="translate(${x}, ${y}) scale(${scale})">
+          <ellipse cx="34" cy="166" rx="34" ry="7" fill="#93c5fd" opacity="0.55"/>
+          <rect x="44" y="62" width="28" height="48" rx="12" fill="#5da698" stroke="#1e293b" stroke-width="2.5"/>
+          <rect x="52" y="82" width="22" height="24" rx="7" fill="#76b8ab" stroke="#1e293b" stroke-width="2"/>
+          <rect x="14" y="114" width="16" height="36" rx="5" fill="#4b5563" stroke="#1e293b" stroke-width="2.4"/>
+          <rect x="38" y="114" width="16" height="36" rx="5" fill="#4b5563" stroke="#1e293b" stroke-width="2.4"/>
+          <ellipse cx="18" cy="154" rx="14" ry="8" fill="#3b82f6" stroke="#1e293b" stroke-width="2.4"/>
+          <path d="M6 156 L30 156" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+          <ellipse cx="48" cy="154" rx="14" ry="8" fill="#3b82f6" stroke="#1e293b" stroke-width="2.4"/>
+          <path d="M36 156 L60 156" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M10 64 L58 64 L62 118 L6 118 Z" rx="12" fill="#4299e1" stroke="#1e293b" stroke-width="2.5"/>
+          <line x1="34" y1="68" x2="34" y2="118" stroke="#1e293b" stroke-width="2"/>
+          <circle cx="29" cy="82" r="2.6" fill="none" stroke="#1e293b" stroke-width="1.8"/>
+          <circle cx="29" cy="95" r="2.6" fill="none" stroke="#1e293b" stroke-width="1.8"/>
+          <circle cx="29" cy="108" r="2.6" fill="none" stroke="#1e293b" stroke-width="1.8"/>
+          <path d="M18 62 Q26 73 34 65 Q42 73 50 62 Z" fill="#ffffff" stroke="#1e293b" stroke-width="2.2"/>
+          <path d="M22 64 Q18 82 20 96" fill="none" stroke="#5da698" stroke-width="6.5" stroke-linecap="round"/>
+          <path d="M46 64 Q52 82 48 96" fill="none" stroke="#5da698" stroke-width="6.5" stroke-linecap="round"/>
+          ${armsMarkup}
+          <circle cx="8" cy="38" r="7" fill="#fde0c2" stroke="#1e293b" stroke-width="2.4"/>
+          <circle cx="60" cy="38" r="7" fill="#fde0c2" stroke="#1e293b" stroke-width="2.4"/>
+          <ellipse cx="34" cy="36" rx="27" ry="25" fill="#fde0c2" stroke="#1e293b" stroke-width="2.5"/>
+          <path d="M6 34 Q4 6 34 6 Q64 6 62 34 Q56 18 42 20 Q30 16 18 22 Q10 24 6 34 Z" fill="#4a2c18" stroke="#1e293b" stroke-width="2.4"/>
+          <ellipse cx="22" cy="14" rx="3.5" ry="2" fill="#7c5338"/>
+          <ellipse cx="32" cy="13" rx="3" ry="1.8" fill="#7c5338"/>
+          <path d="M17 25 Q22 22 27 25" fill="none" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M41 25 Q46 22 51 25" fill="none" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round"/>
+          <ellipse cx="22" cy="35" rx="5.5" ry="6.5" fill="#3b2314"/>
+          <circle cx="20.5" cy="33" r="2.2" fill="#ffffff"/>
+          <ellipse cx="46" cy="35" rx="5.5" ry="6.5" fill="#3b2314"/>
+          <circle cx="44.5" cy="33" r="2.2" fill="#ffffff"/>
+          <ellipse cx="14" cy="44" rx="5" ry="3" fill="#fca5a5" opacity="0.8"/>
+          <ellipse cx="54" cy="44" rx="5" ry="3" fill="#fca5a5" opacity="0.8"/>
+          <path d="M33 41 Q31 43 33 44" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M28 48 Q34 53 40 48" fill="none" stroke="#1e293b" stroke-width="2.3" stroke-linecap="round"/>
+        </g>
+      `;
+    }
+
+    function drawMinjiStand(x, y, scale = 1, pose = "normal") {
+      const mouthPath = pose === "worried"
+        ? `<path d="M29 51 Q34 47 39 51" fill="none" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>`
+        : `<path d="M28 48 Q34 53 40 48" fill="none" stroke="#1e293b" stroke-width="2.3" stroke-linecap="round"/>`;
+
+      const topBag = pose === "bagHead"
+        ? `<rect x="8" y="-20" width="52" height="20" rx="8" fill="#f472b6" stroke="#1e293b" stroke-width="2.5"/>`
+        : "";
+
+      return `
+        <g transform="translate(${x}, ${y}) scale(${scale})">
+          <ellipse cx="34" cy="164" rx="32" ry="6.5" fill="#fbcfe8" opacity="0.65"/>
+          <circle cx="4" cy="24" r="11" fill="#5c361e" stroke="#1e293b" stroke-width="2.3"/>
+          <circle cx="64" cy="24" r="11" fill="#5c361e" stroke="#1e293b" stroke-width="2.3"/>
+          <circle cx="10" cy="22" r="4" fill="#fbbf24"/>
+          <circle cx="58" cy="22" r="4" fill="#fbbf24"/>
+          <rect x="18" y="116" width="12" height="34" rx="5" fill="#fde0c2" stroke="#1e293b" stroke-width="2.2"/>
+          <rect x="38" y="116" width="12" height="34" rx="5" fill="#fde0c2" stroke="#1e293b" stroke-width="2.2"/>
+          <ellipse cx="22" cy="153" rx="13" ry="7.5" fill="#ec4899" stroke="#1e293b" stroke-width="2.3"/>
+          <ellipse cx="46" cy="153" rx="13" ry="7.5" fill="#ec4899" stroke="#1e293b" stroke-width="2.3"/>
+          <path d="M12 64 L56 64 L64 118 L4 118 Z" fill="#f472b6" stroke="#1e293b" stroke-width="2.5"/>
+          <path d="M18 62 Q26 73 34 65 Q42 73 50 62 Z" fill="#ffffff" stroke="#1e293b" stroke-width="2.2"/>
+          <circle cx="34" cy="82" r="2.5" fill="#ffffff"/>
+          <circle cx="34" cy="95" r="2.5" fill="#ffffff"/>
+          <path d="M12 72 Q2 86 10 98" fill="none" stroke="#f472b6" stroke-width="11" stroke-linecap="round"/>
+          <circle cx="10" cy="100" r="6.5" fill="#fde0c2" stroke="#1e293b" stroke-width="2"/>
+          <path d="M56 72 Q66 86 58 98" fill="none" stroke="#f472b6" stroke-width="11" stroke-linecap="round"/>
+          <circle cx="58" cy="100" r="6.5" fill="#fde0c2" stroke="#1e293b" stroke-width="2"/>
+          ${topBag}
+          <ellipse cx="34" cy="36" rx="26" ry="24" fill="#fde0c2" stroke="#1e293b" stroke-width="2.5"/>
+          <path d="M8 33 Q8 7 34 7 Q60 7 60 33 Q48 18 34 21 Q20 18 8 33 Z" fill="#5c361e" stroke="#1e293b" stroke-width="2.3"/>
+          <path d="M17 25 Q22 22 27 25" fill="none" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M41 25 Q46 22 51 25" fill="none" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+          <ellipse cx="22" cy="35" rx="5.3" ry="6.2" fill="#3b2314"/>
+          <circle cx="20.5" cy="33" r="2.1" fill="#ffffff"/>
+          <ellipse cx="46" cy="35" rx="5.3" ry="6.2" fill="#3b2314"/>
+          <circle cx="44.5" cy="33" r="2.1" fill="#ffffff"/>
+          <ellipse cx="14" cy="44" rx="5" ry="3" fill="#fca5a5" opacity="0.85"/>
+          <ellipse cx="54" cy="44" rx="5" ry="3" fill="#fca5a5" opacity="0.85"/>
+          ${mouthPath}
+        </g>
+      `;
+    }
+
+    function drawTeacherStand(x, y, scale = 1) {
+      return `
+        <g transform="translate(${x}, ${y}) scale(${scale})">
+          <path d="M6 36 Q6 4 34 4 Q62 4 62 36 L64 68 L4 68 Z" fill="#334155" stroke="#1e293b" stroke-width="2.3"/>
+          <path d="M10 64 L58 64 L64 138 L4 138 Z" fill="#14b8a6" stroke="#1e293b" stroke-width="2.5"/>
+          <path d="M20 64 L34 78 L48 64 Z" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <ellipse cx="34" cy="36" rx="25" ry="23" fill="#fde0c2" stroke="#1e293b" stroke-width="2.4"/>
+          <path d="M10 30 Q14 10 34 10 Q54 10 58 30 Q44 18 34 20 Q24 18 10 30 Z" fill="#334155"/>
+          <circle cx="23" cy="35" r="7" fill="none" stroke="#1e293b" stroke-width="2"/>
+          <circle cx="45" cy="35" r="7" fill="none" stroke="#1e293b" stroke-width="2"/>
+          <line x1="30" y1="35" x2="38" y2="35" stroke="#1e293b" stroke-width="2"/>
+          <circle cx="23" cy="35" r="3.5" fill="#1e293b"/>
+          <circle cx="45" cy="35" r="3.5" fill="#1e293b"/>
+          <ellipse cx="15" cy="44" rx="4.5" ry="2.5" fill="#fca5a5" opacity="0.75"/>
+          <ellipse cx="53" cy="44" rx="4.5" ry="2.5" fill="#fca5a5" opacity="0.75"/>
+          <path d="M28 48 Q34 53 40 48" fill="none" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M10 72 L-24 52" stroke="#14b8a6" stroke-width="11" stroke-linecap="round"/>
+          <circle cx="-26" cy="50" r="6" fill="#fde0c2" stroke="#1e293b" stroke-width="2"/>
+          <line x1="-26" y1="50" x2="-74" y2="24" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round"/>
+        </g>
+      `;
+    }
+
+    /* =========================================================
+       만화 장면 SVG
+    ========================================================= */
+    const comicSceneSVGs = {
+      morning: `
+        <svg class="comic-scene-svg" viewBox="0 0 880 310">
+          <rect width="880" height="215" fill="#bae6fd"/>
+          <circle cx="775" cy="54" r="32" fill="#fde047" stroke="#f59e0b" stroke-width="3"/>
+          <path d="M110 58 Q140 34 172 50 Q204 34 226 58 Z" fill="#ffffff"/>
+          <polygon points="725,75 760,88 760,215 725,215" fill="#d97706"/>
+          <rect x="495" y="75" width="230" height="140" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="2.5"/>
+          <rect x="580" y="45" width="60" height="30" rx="4" fill="#fde68a" stroke="#b45309" stroke-width="2"/>
+          <circle cx="610" cy="60" r="10" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <rect x="520" y="100" width="38" height="32" rx="3" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+          <rect x="591" y="100" width="38" height="32" rx="3" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+          <rect x="661" y="100" width="38" height="32" rx="3" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+          <rect y="215" width="880" height="30" fill="#4ade80"/>
+          <rect y="245" width="880" height="65" fill="#e2e8f0"/>
+          <line x1="0" y1="245" x2="880" y2="245" stroke="#94a3b8" stroke-width="3"/>
+          <rect x="72" y="150" width="16" height="65" fill="#78350f"/>
+          <circle cx="80" cy="130" r="38" fill="#16a34a"/>
+          <circle cx="68" cy="118" r="22" fill="#4ade80" opacity="0.8"/>
+          ${drawJaewookStand(195, 118, 1.02, "walk")}
+          ${drawMinjiStand(335, 120, 1.0, "worried")}
+        </svg>
+      `,
+      classroom: `
+        <svg class="comic-scene-svg" viewBox="0 0 880 310">
+          <rect width="880" height="220" fill="#fef9c3"/>
+          <rect x="28" y="34" width="110" height="118" rx="6" fill="#bae6fd" stroke="#92400e" stroke-width="4"/>
+          <line x1="83" y1="34" x2="83" y2="152" stroke="#92400e" stroke-width="3"/>
+          <line x1="28" y1="92" x2="138" y2="92" stroke="#92400e" stroke-width="3"/>
+          <rect x="175" y="26" width="445" height="146" rx="8" fill="#166534" stroke="#78350f" stroke-width="7"/>
+          <text x="397" y="58" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="bold">1a. 지역사회 연결 계획 &amp; 비상 가방</text>
+          <rect x="210" y="72" width="175" height="80" rx="6" fill="#dcfce7" stroke="#ffffff" stroke-width="2"/>
+          <text x="297" y="102" text-anchor="middle" fill="#166534" font-size="13" font-weight="bold">🏫 가족 집합 약속 장소</text>
+          <text x="297" y="126" text-anchor="middle" fill="#166534" font-size="12">학교 운동장 · 공원 지정</text>
+          <rect x="410" y="72" width="175" height="80" rx="6" fill="#fef3c7" stroke="#ffffff" stroke-width="2"/>
+          <text x="497" y="102" text-anchor="middle" fill="#92400e" font-size="13" font-weight="bold">🎒 지진 대비 비상 가방</text>
+          <text x="497" y="126" text-anchor="middle" fill="#92400e" font-size="12">생수·손전등·구급상자·호루라기</text>
+          ${drawTeacherStand(670, 92, 1.0)}
+          <rect y="220" width="880" height="90" fill="#fde68a"/>
+          <line x1="0" y1="220" x2="880" y2="220" stroke="#d97706" stroke-width="3"/>
+          <g transform="translate(170, 158)">
+            <ellipse cx="58" cy="28" rx="24" ry="22" fill="#fde0c2" stroke="#1e293b" stroke-width="2.4"/>
+            <path d="M34 26 Q34 3 58 3 Q82 3 82 26 Q70 13 58 15 Q46 13 34 26 Z" fill="#4a2c18" stroke="#1e293b" stroke-width="2.2"/>
+            <ellipse cx="48" cy="28" rx="4.5" ry="5.5" fill="#3b2314"/>
+            <circle cx="46.5" cy="26" r="1.8" fill="#ffffff"/>
+            <ellipse cx="68" cy="28" rx="4.5" ry="5.5" fill="#3b2314"/>
+            <circle cx="66.5" cy="26" r="1.8" fill="#ffffff"/>
+            <ellipse cx="41" cy="35" rx="4.5" ry="2.5" fill="#fca5a5" opacity="0.8"/>
+            <ellipse cx="75" cy="35" rx="4.5" ry="2.5" fill="#fca5a5" opacity="0.8"/>
+            <path d="M53 39 Q58 43 63 39" fill="none" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+            <rect x="36" y="48" width="44" height="32" rx="8" fill="#4299e1" stroke="#1e293b" stroke-width="2.2"/>
+            <path d="M44 48 Q51 56 58 50 Q65 56 72 48 Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/>
+            <rect x="0" y="72" width="120" height="13" rx="4" fill="#d97706" stroke="#78350f" stroke-width="2.2"/>
+            <rect x="12" y="85" width="10" height="52" fill="#78350f"/>
+            <rect x="98" y="85" width="10" height="52" fill="#78350f"/>
+          </g>
+          <g transform="translate(365, 158)">
+            <circle cx="32" cy="20" r="9" fill="#5c361e" stroke="#1e293b" stroke-width="2"/>
+            <circle cx="84" cy="20" r="9" fill="#5c361e" stroke="#1e293b" stroke-width="2"/>
+            <ellipse cx="58" cy="28" rx="23" ry="21" fill="#fde0c2" stroke="#1e293b" stroke-width="2.4"/>
+            <path d="M35 25 Q35 4 58 4 Q81 4 81 25 Q69 13 58 15 Q47 13 35 25 Z" fill="#5c361e" stroke="#1e293b" stroke-width="2.2"/>
+            <ellipse cx="48" cy="28" rx="4.5" ry="5.5" fill="#3b2314"/>
+            <circle cx="46.5" cy="26" r="1.8" fill="#ffffff"/>
+            <ellipse cx="68" cy="28" rx="4.5" ry="5.5" fill="#3b2314"/>
+            <circle cx="66.5" cy="26" r="1.8" fill="#ffffff"/>
+            <ellipse cx="41" cy="35" rx="4.5" ry="2.5" fill="#fca5a5" opacity="0.8"/>
+            <ellipse cx="75" cy="35" rx="4.5" ry="2.5" fill="#fca5a5" opacity="0.8"/>
+            <path d="M53 39 Q58 43 63 39" fill="none" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+            <rect x="36" y="48" width="44" height="32" rx="8" fill="#f472b6" stroke="#1e293b" stroke-width="2.2"/>
+            <path d="M44 48 Q51 56 58 50 Q65 56 72 48 Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/>
+            <rect x="0" y="72" width="120" height="13" rx="4" fill="#d97706" stroke="#78350f" stroke-width="2.2"/>
+            <rect x="12" y="85" width="10" height="52" fill="#78350f"/>
+            <rect x="98" y="85" width="10" height="52" fill="#78350f"/>
+          </g>
+        </svg>
+      `,
+      quakeUnderDesk: `
+        <svg class="comic-scene-svg" viewBox="0 0 880 310">
+          <rect width="880" height="215" fill="#fee2e2"/>
+          <g transform="rotate(-2.2 440 85)">
+            <rect x="210" y="20" width="460" height="122" rx="10" fill="#14532d" stroke="#7f1d1d" stroke-width="6"/>
+            <text x="440" y="74" text-anchor="middle" fill="#fef08a" font-size="22" font-weight="bold">우르르 쾅쾅! ⚠️ 지진 발생!</text>
+            <text x="440" y="106" text-anchor="middle" fill="#ffffff" font-size="14">튼튼한 책상 아래로 들어가 다리를 꽉 잡아요!</text>
+          </g>
+          <path d="M55 68 Q80 42 105 68 T155 68" fill="none" stroke="#dc2626" stroke-width="5"/>
+          <path d="M725 68 Q750 42 775 68 T825 68" fill="none" stroke="#dc2626" stroke-width="5"/>
+          <rect y="215" width="880" height="95" fill="#cbd5e1"/>
+          <line x1="0" y1="215" x2="880" y2="215" stroke="#64748b" stroke-width="3"/>
+          <g transform="translate(145, 168)">
+            <rect x="0" y="0" width="230" height="16" rx="4" fill="#d97706" stroke="#78350f" stroke-width="2.5"/>
+            <rect x="16" y="16" width="15" height="102" fill="#78350f"/>
+            <rect x="199" y="16" width="15" height="102" fill="#78350f"/>
+            <ellipse cx="152" cy="102" rx="34" ry="15" fill="#4b5563" stroke="#1e293b" stroke-width="2"/>
+            <ellipse cx="184" cy="108" rx="12" ry="7" fill="#3b82f6" stroke="#1e293b" stroke-width="2"/>
+            <rect x="92" y="66" width="68" height="36" rx="15" fill="#4299e1" stroke="#1e293b" stroke-width="2.4"/>
+            <ellipse cx="76" cy="76" rx="22" ry="20" fill="#fde0c2" stroke="#1e293b" stroke-width="2.4"/>
+            <path d="M54 74 Q54 53 76 53 Q98 53 98 74 Q86 62 76 64 Q66 62 54 74 Z" fill="#4a2c18" stroke="#1e293b" stroke-width="2"/>
+            <ellipse cx="67" cy="77" rx="4.2" ry="5" fill="#3b2314"/>
+            <circle cx="65.5" cy="75" r="1.7" fill="#ffffff"/>
+            <ellipse cx="83" cy="77" rx="4.2" ry="5" fill="#3b2314"/>
+            <circle cx="81.5" cy="75" r="1.7" fill="#ffffff"/>
+            <ellipse cx="62" cy="84" rx="4" ry="2.2" fill="#fca5a5" opacity="0.8"/>
+            <path d="M94 76 L32 64" fill="none" stroke="#4299e1" stroke-width="11" stroke-linecap="round"/>
+            <circle cx="30" cy="64" r="7" fill="#fde0c2" stroke="#1e293b" stroke-width="2.2"/>
+            <text x="115" y="-10" text-anchor="middle" fill="#1d4ed8" font-size="14" font-weight="bold">✔ 책상 다리 꽉 잡기!</text>
+          </g>
+          <g transform="translate(505, 168)">
+            <rect x="0" y="0" width="230" height="16" rx="4" fill="#d97706" stroke="#78350f" stroke-width="2.5"/>
+            <rect x="16" y="16" width="15" height="102" fill="#78350f"/>
+            <rect x="199" y="16" width="15" height="102" fill="#78350f"/>
+            <ellipse cx="182" cy="108" rx="12" ry="7" fill="#ec4899" stroke="#1e293b" stroke-width="2"/>
+            <rect x="92" y="66" width="68" height="36" rx="15" fill="#f472b6" stroke="#1e293b" stroke-width="2.4"/>
+            <circle cx="56" cy="64" r="9" fill="#5c361e" stroke="#1e293b" stroke-width="2"/>
+            <ellipse cx="76" cy="76" rx="21" ry="19" fill="#fde0c2" stroke="#1e293b" stroke-width="2.4"/>
+            <path d="M55 73 Q55 54 76 54 Q97 54 97 73 Q85 62 76 64 Q67 62 55 73 Z" fill="#5c361e" stroke="#1e293b" stroke-width="2"/>
+            <ellipse cx="67" cy="77" rx="4.2" ry="5" fill="#3b2314"/>
+            <circle cx="65.5" cy="75" r="1.7" fill="#ffffff"/>
+            <ellipse cx="83" cy="77" rx="4.2" ry="5" fill="#3b2314"/>
+            <circle cx="81.5" cy="75" r="1.7" fill="#ffffff"/>
+            <ellipse cx="62" cy="84" rx="4" ry="2.2" fill="#fca5a5" opacity="0.8"/>
+            <path d="M94 76 L32 64" fill="none" stroke="#f472b6" stroke-width="10.5" stroke-linecap="round"/>
+            <circle cx="30" cy="64" r="6.5" fill="#fde0c2" stroke="#1e293b" stroke-width="2.2"/>
+            <text x="115" y="-10" text-anchor="middle" fill="#be185d" font-size="14" font-weight="bold">✔ 몸과 머리 안전 보호!</text>
+          </g>
+        </svg>
+      `,
+      hallway: `
+        <svg class="comic-scene-svg" viewBox="0 0 880 310">
+          <rect width="880" height="220" fill="#e0e7ff"/>
+          <polygon points="0,0 260,55 260,190 0,230" fill="#c7d2fe"/>
+          <polygon points="880,0 620,55 620,190 880,230" fill="#c7d2fe"/>
+          <rect x="260" y="55" width="360" height="135" fill="#eef2ff" stroke="#818cf8" stroke-width="2"/>
+          <rect x="380" y="18" width="120" height="32" rx="6" fill="#16a34a" stroke="#ffffff" stroke-width="2"/>
+          <text x="440" y="39" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="bold">🏃 비상구 EXIT</text>
+          <rect x="515" y="84" width="85" height="106" fill="#e2e8f0" stroke="#64748b" stroke-width="3"/>
+          <circle cx="557" cy="132" r="22" fill="none" stroke="#ef4444" stroke-width="4.5"/>
+          <line x1="542" y1="117" x2="572" y2="147" stroke="#ef4444" stroke-width="4.5"/>
+          <text x="557" y="172" text-anchor="middle" fill="#dc2626" font-size="11" font-weight="bold">승강기 금지</text>
+          <rect y="220" width="880" height="90" fill="#cbd5e1"/>
+          <line x1="0" y1="220" x2="880" y2="220" stroke="#64748b" stroke-width="3"/>
+          ${drawJaewookStand(310, 128, 0.98, "bagHead")}
+          ${drawMinjiStand(415, 130, 0.96, "bagHead")}
+        </svg>
+      `,
+      quizIntro: `
+        <svg class="comic-scene-svg" viewBox="0 0 880 310">
+          <rect width="880" height="220" fill="#dbeafe"/>
+          <rect x="190" y="24" width="500" height="145" rx="14" fill="#1e3a8a" stroke="#f59e0b" stroke-width="6"/>
+          <text x="440" y="75" text-anchor="middle" fill="#fde047" font-size="24" font-weight="bold">⭕ / ❌ 지진 안전 총정리 퀴즈!</text>
+          <text x="440" y="114" text-anchor="middle" fill="#ffffff" font-size="16">오늘 배운 1a ~ 4a 핵심 수칙을 5문제로 복습해 보자!</text>
+          <text x="440" y="144" text-anchor="middle" fill="#93c5fd" font-size="14">정답을 맞히면 신나는 폭죽이 팡팡 터져요!</text>
+          <rect y="220" width="880" height="90" fill="#bfdbfe"/>
+          ${drawJaewookStand(140, 120, 0.95, "cheer")}
+          ${drawMinjiStand(660, 122, 0.95, "normal")}
+        </svg>
+      `,
+      playgroundEnding: `
+        <svg class="comic-scene-svg" viewBox="0 0 880 310">
+          <rect width="880" height="190" fill="#bae6fd"/>
+          <circle cx="770" cy="52" r="30" fill="#fde047" stroke="#f59e0b" stroke-width="3"/>
+          <path d="M120 60 Q148 38 178 55 Q208 38 228 60 Z" fill="#ffffff"/>
+          <rect x="45" y="98" width="175" height="92" fill="#fef3c7" stroke="#92400e" stroke-width="2"/>
+          <polygon points="35,98 132,64 230,98" fill="#f87171"/>
+          <rect x="72" y="120" width="26" height="24" fill="#bae6fd"/>
+          <rect x="119" y="120" width="26" height="24" fill="#bae6fd"/>
+          <rect x="166" y="120" width="26" height="24" fill="#bae6fd"/>
+          <rect y="190" width="880" height="120" fill="#fde68a"/>
+          <ellipse cx="470" cy="252" rx="300" ry="38" fill="none" stroke="#ffffff" stroke-width="4" stroke-dasharray="12 8"/>
+          ${drawJaewookStand(310, 118, 1.0, "cheer")}
+          ${drawMinjiStand(425, 120, 0.98, "normal")}
+          ${drawTeacherStand(545, 112, 1.0)}
+        </svg>
+      `
+    };
+
+    /* =========================================================
+       2a 집 & 놀이터 시뮬레이션 전용 인터랙티브 SVG
+    ========================================================= */
+    const homeSimSVGs = {
+      before: `
+        <svg viewBox="0 0 760 240">
+          <rect width="760" height="175" fill="#fef3c7"/>
+          <rect y="175" width="760" height="65" fill="#d4b483"/>
+          <!-- ① 유리창 -->
+          <rect x="45" y="28" width="130" height="96" rx="6" fill="#bae6fd" stroke="#475569" stroke-width="4"/>
+          <line x1="110" y1="28" x2="110" y2="124" stroke="#475569" stroke-width="3"/>
+          <line x1="45" y1="76" x2="175" y2="76" stroke="#475569" stroke-width="3"/>
+          <text x="110" y="145" text-anchor="middle" fill="#dc2626" font-size="13" font-weight="bold">① 커다란 유리창</text>
+
+          <!-- ② 높은 책장 -->
+          <g transform="rotate(-4 265 110)">
+            <rect x="225" y="34" width="80" height="135" rx="4" fill="#92400e" stroke="#451a03" stroke-width="3"/>
+            <line x1="225" y1="78" x2="305" y2="78" stroke="#451a03" stroke-width="3"/>
+            <line x1="225" y1="122" x2="305" y2="122" stroke="#451a03" stroke-width="3"/>
+            <rect x="235" y="46" width="14" height="30" fill="#ef4444"/>
+            <rect x="252" y="48" width="14" height="28" fill="#3b82f6"/>
+            <rect x="270" y="44" width="14" height="32" fill="#f59e0b"/>
+          </g>
+          <text x="265" y="195" text-anchor="middle" fill="#dc2626" font-size="13" font-weight="bold">② 흔들리는 높은 책장</text>
+
+          <!-- 거실에 서 있는 재욱 -->
+          <g transform="translate(365, 68)">
+            <circle cx="32" cy="24" r="20" fill="#fde0c2" stroke="#1e293b" stroke-width="2.2"/>
+            <path d="M12 22 Q12 2 32 2 Q52 2 52 22 Q42 12 32 14 Q22 12 12 22 Z" fill="#4a2c18"/>
+            <ellipse cx="24" cy="25" rx="3.8" ry="4.5" fill="#3b2314"/>
+            <ellipse cx="40" cy="25" rx="3.8" ry="4.5" fill="#3b2314"/>
+            <ellipse cx="18" cy="31" rx="4" ry="2.2" fill="#fca5a5"/>
+            <ellipse cx="46" cy="31" rx="4" ry="2.2" fill="#fca5a5"/>
+            <rect x="14" y="46" width="36" height="44" rx="9" fill="#4299e1" stroke="#1e293b" stroke-width="2"/>
+            <rect x="18" y="90" width="12" height="24" fill="#4b5563"/>
+            <rect x="34" y="90" width="12" height="24" fill="#4b5563"/>
+            <text x="32" y="-8" text-anchor="middle" fill="#1e3a8a" font-size="13" font-weight="bold">어디로 숨어야 하지?</text>
+          </g>
+
+          <!-- ③ 튼튼한 식탁 -->
+          <rect x="515" y="102" width="195" height="15" rx="4" fill="#d97706" stroke="#78350f" stroke-width="2.5"/>
+          <rect x="530" y="117" width="14" height="72" fill="#78350f"/>
+          <rect x="680" y="117" width="14" height="72" fill="#78350f"/>
+          <text x="612" y="92" text-anchor="middle" fill="#15803d" font-size="14" font-weight="bold">③ 튼튼한 식탁 아래</text>
+        </svg>
+      `,
+      after: `
+        <svg viewBox="0 0 760 240">
+          <rect width="760" height="175" fill="#ecfdf5"/>
+          <rect y="175" width="760" height="65" fill="#d4b483"/>
+          <rect x="45" y="28" width="130" height="96" rx="6" fill="#bae6fd" stroke="#475569" stroke-width="4"/>
+          <rect x="225" y="34" width="80" height="135" rx="4" fill="#92400e" stroke="#451a03" stroke-width="3"/>
+          <!-- ③ 튼튼한 식탁 밑으로 쏙 들어가 식탁 다리를 꽉 잡은 재욱 -->
+          <rect x="465" y="96" width="235" height="16" rx="4" fill="#d97706" stroke="#78350f" stroke-width="2.5"/>
+          <rect x="482" y="112" width="15" height="84" fill="#78350f"/>
+          <rect x="668" y="112" width="15" height="84" fill="#78350f"/>
+
+          <g transform="translate(510, 128)">
+            <ellipse cx="105" cy="54" rx="28" ry="12" fill="#4b5563" stroke="#1e293b" stroke-width="2"/>
+            <rect x="52" y="24" width="60" height="32" rx="13" fill="#4299e1" stroke="#1e293b" stroke-width="2.2"/>
+            <circle cx="38" cy="34" r="18" fill="#fde0c2" stroke="#1e293b" stroke-width="2.2"/>
+            <path d="M20 32 Q20 14 38 14 Q56 14 56 32 Q46 22 38 24 Q30 22 20 32 Z" fill="#4a2c18"/>
+            <ellipse cx="30" cy="35" rx="3.5" ry="4.2" fill="#3b2314"/>
+            <ellipse cx="44" cy="35" rx="3.5" ry="4.2" fill="#3b2314"/>
+            <ellipse cx="26" cy="41" rx="3.5" ry="2" fill="#fca5a5"/>
+            <path d="M52 34 L-12 24" stroke="#4299e1" stroke-width="10" stroke-linecap="round"/>
+            <circle cx="-14" cy="24" r="6" fill="#fde0c2" stroke="#1e293b" stroke-width="2"/>
+          </g>
+          <text x="582" y="82" text-anchor="middle" fill="#15803d" font-size="15" font-weight="bold">🎉 성공! 집에서는 튼튼한 식탁 밑으로 들어가 다리를 꽉 잡아요!</text>
+        </svg>
+      `
+    };
+
+    const playgroundSimSVGs = {
+      before: `
+        <svg viewBox="0 0 760 240">
+          <rect width="760" height="150" fill="#bae6fd"/>
+          <rect y="150" width="760" height="90" fill="#fde68a"/>
+          <circle cx="695" cy="40" r="22" fill="#fde047"/>
+
+          <!-- ① 철제 미끄럼틀 -->
+          <rect x="40" y="75" width="45" height="80" fill="#ef4444" stroke="#991b1b" stroke-width="2.5"/>
+          <polygon points="85,82 165,155 145,155 85,102" fill="#94a3b8" stroke="#475569" stroke-width="2.5"/>
+          <text x="95" y="176" text-anchor="middle" fill="#dc2626" font-size="13" font-weight="bold">① 철제 미끄럼틀 아래</text>
+
+          <!-- ② 벽돌 담장 & 가로등 -->
+          <rect x="220" y="92" width="95" height="63" fill="#b45309" stroke="#78350f" stroke-width="2.5"/>
+          <line x1="220" y1="113" x2="315" y2="113" stroke="#78350f" stroke-width="2"/>
+          <line x1="220" y1="134" x2="315" y2="134" stroke="#78350f" stroke-width="2"/>
+          <rect x="305" y="34" width="8" height="121" fill="#334155"/>
+          <circle cx="309" cy="30" r="10" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
+          <text x="270" y="176" text-anchor="middle" fill="#dc2626" font-size="13" font-weight="bold">② 벽돌 담장·가로등 옆</text>
+
+          <!-- 놀이터에 서 있는 재욱 -->
+          <g transform="translate(385, 62)">
+            <circle cx="32" cy="24" r="20" fill="#fde0c2" stroke="#1e293b" stroke-width="2.2"/>
+            <path d="M12 22 Q12 2 32 2 Q52 2 52 22 Q42 12 32 14 Q22 12 12 22 Z" fill="#4a2c18"/>
+            <ellipse cx="24" cy="25" rx="3.8" ry="4.5" fill="#3b2314"/>
+            <ellipse cx="40" cy="25" rx="3.8" ry="4.5" fill="#3b2314"/>
+            <ellipse cx="18" cy="31" rx="4" ry="2.2" fill="#fca5a5"/>
+            <ellipse cx="46" cy="31" rx="4" ry="2.2" fill="#fca5a5"/>
+            <rect x="14" y="46" width="36" height="44" rx="9" fill="#4299e1" stroke="#1e293b" stroke-width="2"/>
+            <rect x="18" y="90" width="12" height="24" fill="#4b5563"/>
+            <rect x="34" y="90" width="12" height="24" fill="#4b5563"/>
+            <text x="32" y="-8" text-anchor="middle" fill="#1e3a8a" font-size="13" font-weight="bold">어디로 피해야 하지?</text>
+          </g>
+
+          <!-- ③ 탁 트인 넓은 공터 -->
+          <ellipse cx="615" cy="185" rx="115" ry="34" fill="#86efac" stroke="#16a34a" stroke-width="3" stroke-dasharray="8 6"/>
+          <text x="615" y="190" text-anchor="middle" fill="#15803d" font-size="14" font-weight="bold">③ 건물·기구 없는 넓은 공터</text>
+        </svg>
+      `,
+      after: `
+        <svg viewBox="0 0 760 240">
+          <rect width="760" height="150" fill="#bae6fd"/>
+          <rect y="150" width="760" height="90" fill="#fde68a"/>
+          <rect x="40" y="75" width="45" height="80" fill="#ef4444" stroke="#991b1b" stroke-width="2.5"/>
+          <polygon points="85,82 165,155 145,155 85,102" fill="#94a3b8" stroke="#475569" stroke-width="2.5"/>
+          <rect x="220" y="92" width="95" height="63" fill="#b45309" stroke="#78350f" stroke-width="2.5"/>
+
+          <!-- ③ 넓은 공터 한가운데로 대피해 두 팔로 머리를 감싸 웅크린 재욱 -->
+          <ellipse cx="565" cy="185" rx="135" ry="38" fill="#86efac" stroke="#16a34a" stroke-width="3.5"/>
+          <g transform="translate(532, 76)">
+            <circle cx="32" cy="24" r="20" fill="#fde0c2" stroke="#1e293b" stroke-width="2.2"/>
+            <path d="M12 22 Q12 2 32 2 Q52 2 52 22 Q42 12 32 14 Q22 12 12 22 Z" fill="#4a2c18"/>
+            <ellipse cx="24" cy="25" rx="3.8" ry="4.5" fill="#3b2314"/>
+            <ellipse cx="40" cy="25" rx="3.8" ry="4.5" fill="#3b2314"/>
+            <ellipse cx="18" cy="31" rx="4" ry="2.2" fill="#fca5a5"/>
+            <ellipse cx="46" cy="31" rx="4" ry="2.2" fill="#fca5a5"/>
+            <rect x="14" y="46" width="36" height="42" rx="9" fill="#4299e1" stroke="#1e293b" stroke-width="2"/>
+            <!-- 두 팔을 머리 위로 올려 보호 -->
+            <path d="M14 48 Q2 18 22 4 M50 48 Q62 18 42 4" fill="none" stroke="#4299e1" stroke-width="10" stroke-linecap="round"/>
+          </g>
+          <text x="565" y="54" text-anchor="middle" fill="#15803d" font-size="15" font-weight="bold">🎉 성공! 놀이터에서는 시설물에서 떨어져 넓은 공터에서 머리를 보호해요!</text>
+        </svg>
+      `
+    };
+
+    /* =========================================================
+       2a 세 컷 만화 총정리 SVG + 6가지 구체적 세부 상황 SVG
+    ========================================================= */
+    const threeCutSVGs = {
+      classroom: `
+        <svg viewBox="0 0 260 155">
+          <rect width="260" height="105" fill="#fef3c7"/>
+          <rect y="105" width="260" height="50" fill="#d4b483"/>
+          <rect x="65" y="14" width="130" height="48" rx="4" fill="#166534" stroke="#78350f" stroke-width="4"/>
+          <polyline points="82,40 112,26 145,44 178,28" fill="none" stroke="#fde047" stroke-width="2.5"/>
+          <polygon points="35,88 45,82 118,82 111,88" fill="#d97706"/>
+          <rect x="35" y="88" width="76" height="8" fill="#92400e"/>
+          <rect x="42" y="96" width="6" height="42" fill="#78350f"/>
+          <rect x="98" y="96" width="6" height="42" fill="#78350f"/>
+          <circle cx="64" cy="116" r="10" fill="#fde0c2" stroke="#1e293b" stroke-width="1.6"/>
+          <path d="M54 114 Q54 104 64 104 Q74 104 74 114 Z" fill="#4a2c18"/>
+          <rect x="68" y="114" width="24" height="15" rx="6" fill="#4299e1" stroke="#1e293b" stroke-width="1.4"/>
+          <line x1="60" y1="118" x2="46" y2="112" stroke="#4299e1" stroke-width="4" stroke-linecap="round"/>
+          <polygon points="148,88 158,82 231,82 224,88" fill="#d97706"/>
+          <rect x="148" y="88" width="76" height="8" fill="#92400e"/>
+          <rect x="155" y="96" width="6" height="42" fill="#78350f"/>
+          <rect x="211" y="96" width="6" height="42" fill="#78350f"/>
+          <circle cx="177" cy="116" r="10" fill="#fde0c2" stroke="#1e293b" stroke-width="1.6"/>
+          <path d="M167 114 Q167 104 177 104 Q187 104 187 114 Z" fill="#5c361e"/>
+          <rect x="181" y="114" width="24" height="15" rx="6" fill="#f472b6" stroke="#1e293b" stroke-width="1.4"/>
+          <line x1="173" y1="118" x2="159" y2="112" stroke="#f472b6" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+      `,
+      home: `
+        <svg viewBox="0 0 260 155">
+          <rect width="260" height="105" fill="#f1f5f9"/>
+          <rect y="105" width="260" height="50" fill="#cbb292"/>
+          <rect x="24" y="20" width="56" height="44" rx="3" fill="#bae6fd" stroke="#475569" stroke-width="3"/>
+          <line x1="52" y1="20" x2="52" y2="64" stroke="#475569" stroke-width="2"/>
+          <rect x="20" y="74" width="68" height="30" rx="7" fill="#6366f1"/>
+          <polygon points="130,84 142,76 234,76 226,84" fill="#d97706"/>
+          <rect x="130" y="84" width="96" height="9" fill="#92400e"/>
+          <rect x="139" y="93" width="7" height="45" fill="#78350f"/>
+          <rect x="212" y="93" width="7" height="45" fill="#78350f"/>
+          <circle cx="164" cy="118" r="10" fill="#fde0c2" stroke="#1e293b" stroke-width="1.6"/>
+          <path d="M154 116 Q154 106 164 106 Q174 106 174 116 Z" fill="#4a2c18"/>
+          <rect x="170" y="115" width="28" height="16" rx="6" fill="#4299e1" stroke="#1e293b" stroke-width="1.4"/>
+          <line x1="158" y1="118" x2="144" y2="112" stroke="#4299e1" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+      `,
+      playground: `
+        <svg viewBox="0 0 260 155">
+          <rect width="260" height="95" fill="#bae6fd"/>
+          <rect y="95" width="260" height="60" fill="#4ade80"/>
+          <circle cx="222" cy="30" r="15" fill="#fde047"/>
+          <rect x="0" y="60" width="62" height="35" fill="#b45309"/>
+          <line x1="125" y1="95" x2="125" y2="36" stroke="#334155" stroke-width="4"/>
+          <line x1="125" y1="36" x2="148" y2="36" stroke="#334155" stroke-width="4"/>
+          <ellipse cx="195" cy="130" rx="18" ry="4" fill="#0f172a" opacity="0.2"/>
+          <circle cx="195" cy="96" r="10" fill="#fde0c2" stroke="#1e293b" stroke-width="1.6"/>
+          <path d="M185 94 Q185 84 195 84 Q205 84 205 94 Z" fill="#4a2c18"/>
+          <rect x="185" y="106" width="20" height="22" rx="6" fill="#4299e1" stroke="#1e293b" stroke-width="1.4"/>
+          <path d="M185 104 Q182 90 195 86 Q208 90 205 104" fill="none" stroke="#4299e1" stroke-width="3.8" stroke-linecap="round"/>
+        </svg>
+      `
+    };
+
+    const detailSituationSVGs = {
+      noTable: `
+        <svg viewBox="0 0 200 125">
+          <rect width="200" height="95" fill="#f8fafc"/>
+          <line x1="100" y1="0" x2="100" y2="95" stroke="#94a3b8" stroke-width="2.5"/>
+          <rect y="95" width="200" height="30" fill="#d4b483"/>
+          <g transform="rotate(-12 30 85)">
+            <rect x="12" y="25" width="32" height="65" rx="3" fill="#92400e"/>
+            <text x="28" y="55" text-anchor="middle" fill="#fef08a" font-size="8" font-weight="bold">책장주의</text>
+          </g>
+          <ellipse cx="115" cy="108" rx="24" ry="5" fill="#0f172a" opacity="0.2"/>
+          <rect x="98" y="76" width="32" height="30" rx="10" fill="#4299e1" stroke="#1e293b" stroke-width="1.8"/>
+          <circle cx="114" cy="64" r="13" fill="#fde0c2" stroke="#1e293b" stroke-width="1.8"/>
+          <rect x="92" y="42" width="44" height="16" rx="7" fill="#f97316" stroke="#9a3412" stroke-width="2"/>
+          <text x="114" y="53" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="bold">두꺼운 방석</text>
+        </svg>
+      `,
+      theater: `
+        <svg viewBox="0 0 200 125">
+          <rect width="200" height="125" fill="#1e1b4b"/>
+          <rect x="35" y="10" width="130" height="26" rx="4" fill="#312e81" stroke="#6366f1" stroke-width="1.5"/>
+          <text x="100" y="27" text-anchor="middle" fill="#fde047" font-size="10" font-weight="bold">극장 좌석 사이 자세 낮추기</text>
+          <rect x="18" y="54" width="42" height="56" rx="7" fill="#b91c1c" stroke="#7f1d1d" stroke-width="2"/>
+          <rect x="140" y="54" width="42" height="56" rx="7" fill="#b91c1c" stroke="#7f1d1d" stroke-width="2"/>
+          <rect x="82" y="78" width="36" height="32" rx="10" fill="#4299e1" stroke="#1e293b" stroke-width="1.8"/>
+          <circle cx="100" cy="68" r="13" fill="#fde0c2" stroke="#1e293b" stroke-width="1.8"/>
+          <rect x="80" y="48" width="40" height="15" rx="6" fill="#5da698" stroke="#1e293b" stroke-width="1.8"/>
+          <text x="100" y="58" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="bold">가방 보호</text>
+        </svg>
+      `,
+      street: `
+        <svg viewBox="0 0 200 125">
+          <rect width="200" height="82" fill="#bae6fd"/>
+          <rect y="82" width="200" height="43" fill="#cbd5e1"/>
+          <rect x="6" y="12" width="42" height="70" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+          <rect x="44" y="22" width="24" height="14" rx="2" fill="#ef4444" transform="rotate(14 44 22)"/>
+          <text x="27" y="48" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="bold">간판낙하</text>
+          <rect x="115" y="74" width="76" height="22" rx="11" fill="#86efac"/>
+          <circle cx="152" cy="64" r="12" fill="#fde0c2" stroke="#1e293b" stroke-width="1.8"/>
+          <rect x="138" y="76" width="28" height="22" rx="8" fill="#4299e1"/>
+          <rect x="134" y="44" width="36" height="14" rx="6" fill="#5da698" stroke="#1e293b" stroke-width="1.5"/>
+          <text x="152" y="114" text-anchor="middle" fill="#0f172a" font-size="9.5" font-weight="bold">넓은 공터로 대피</text>
+        </svg>
+      `,
+      stairs: `
+        <svg viewBox="0 0 200 125">
+          <rect width="200" height="125" fill="#e0e7ff"/>
+          <polygon points="20,108 65,108 65,84 110,84 110,60 155,60 155,36 185,36 185,118 20,118" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+          <line x1="25" y1="78" x2="165" y2="16" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="96" cy="54" r="12" fill="#fde0c2" stroke="#1e293b" stroke-width="1.8"/>
+          <rect x="82" y="66" width="28" height="22" rx="8" fill="#f472b6" stroke="#1e293b" stroke-width="1.8"/>
+          <line x1="88" y1="68" x2="78" y2="54" stroke="#f472b6" stroke-width="5.5" stroke-linecap="round"/>
+          <text x="100" y="112" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="bold">난간 잡고 자세 낮추기</text>
+        </svg>
+      `,
+      wheelchair: `
+        <svg viewBox="0 0 200 125">
+          <rect width="200" height="96" fill="#ecfdf5"/>
+          <rect y="96" width="200" height="29" fill="#cbd5e1"/>
+          <rect x="68" y="46" width="38" height="32" rx="5" fill="#4299e1" stroke="#1e293b" stroke-width="2"/>
+          <circle cx="82" cy="84" r="20" fill="none" stroke="#1e293b" stroke-width="5"/>
+          <circle cx="82" cy="84" r="6" fill="#64748b"/>
+          <circle cx="114" cy="96" r="8" fill="#1e293b"/>
+          <rect x="102" y="74" width="28" height="16" rx="4" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.5"/>
+          <text x="116" y="85" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="bold">잠금!</text>
+          <circle cx="96" cy="36" r="12" fill="#fde0c2" stroke="#1e293b" stroke-width="1.8"/>
+          <rect x="82" y="18" width="32" height="13" rx="6" fill="#f59e0b" stroke="#1e293b" stroke-width="1.5"/>
+          <text x="100" y="116" text-anchor="middle" fill="#065f46" font-size="9.5" font-weight="bold">바퀴 잠금 후 머리·목 보호</text>
+        </svg>
+      `,
+      elevator: `
+        <svg viewBox="0 0 200 125">
+          <rect width="200" height="125" fill="#fef2f2"/>
+          <rect x="42" y="14" width="116" height="98" rx="8" fill="#e2e8f0" stroke="#475569" stroke-width="3"/>
+          <line x1="100" y1="14" x2="100" y2="112" stroke="#94a3b8" stroke-width="2"/>
+          <rect x="128" y="32" width="22" height="58" rx="4" fill="#1e293b"/>
+          <circle cx="139" cy="42" r="4" fill="#ef4444"/>
+          <circle cx="139" cy="54" r="4" fill="#ef4444"/>
+          <circle cx="139" cy="66" r="4" fill="#ef4444"/>
+          <circle cx="139" cy="78" r="4" fill="#ef4444"/>
+          <circle cx="78" cy="58" r="13" fill="#fde0c2" stroke="#1e293b" stroke-width="1.8"/>
+          <rect x="62" y="72" width="32" height="36" rx="8" fill="#4299e1"/>
+          <line x1="94" y1="76" x2="128" y2="56" stroke="#4299e1" stroke-width="5.5" stroke-linecap="round"/>
+          <text x="100" y="121" text-anchor="middle" fill="#b91c1c" font-size="9" font-weight="bold">모든 층 누르고 먼저 열리는 층 하차</text>
+        </svg>
+      `
+    };
+
+    const inspectFriendSVG = `
+      <svg viewBox="0 0 280 120" width="100%" height="100%">
+        <rect width="280" height="90" fill="#f0fdf4"/>
+        <rect y="90" width="280" height="30" fill="#cbd5e1"/>
+        <circle cx="95" cy="52" r="16" fill="#fde0c2" stroke="#1e293b" stroke-width="2"/>
+        <path d="M79 50 Q79 34 95 34 Q111 34 111 50 Z" fill="#4a2c18"/>
+        <ellipse cx="89" cy="53" rx="3" ry="3.8" fill="#3b2314"/>
+        <ellipse cx="101" cy="53" rx="3" ry="3.8" fill="#3b2314"/>
+        <path d="M78 90 Q80 68 95 68 Q110 68 112 90 Z" fill="#f97316" stroke="#1e293b" stroke-width="1.8"/>
+        <circle cx="118" cy="84" r="9" fill="#fca5a5" stroke="#ef4444" stroke-width="2"/>
+        <text x="118" y="68" text-anchor="middle" fill="#dc2626" font-size="11" font-weight="bold">아야! 발목이...</text>
+        <circle cx="182" cy="48" r="15" fill="#fde0c2" stroke="#1e293b" stroke-width="2"/>
+        <path d="M167 46 Q167 31 182 31 Q197 31 197 46 Z" fill="#4a2c18"/>
+        <ellipse cx="176" cy="49" rx="3" ry="3.8" fill="#3b2314"/>
+        <ellipse cx="188" cy="49" rx="3" ry="3.8" fill="#3b2314"/>
+        <path d="M166 90 Q168 64 182 64 Q196 64 198 90 Z" fill="#4299e1" stroke="#1e293b" stroke-width="1.8"/>
+        <text x="212" y="32" text-anchor="middle" fill="#15803d" font-size="11" font-weight="bold">괜찮아? 선생님께 알리자!</text>
+      </svg>
+    `;
+
+    // 전역 상태
+    let studentName = "4학년 어린이";
+    let hearts = 5;
+    const maxHearts = 5;
+
+    const domainMeta = {
+      intro: null,
+      "1a": {
+        code: "1a. 지역사회 연결 계획 수립",
+        desc: "지진 발생 시 가족·이웃과 함께 모일 장소를 미리 약속하고, 비상 가방 챙기기 및 안전 장비 사용법을 익히는 활동"
+      },
+      "2a": {
+        code: "2a. 개인 보호 행동",
+        desc: "교실·집·놀이터 및 극장·거리·계단·휠체어·엘리베이터 이용 시 내 몸을 직접 지키는 물리적 보호 행동"
+      },
+      "3a": {
+        code: "3a. 정서적·감정적 행동",
+        desc: "갑작스러운 지진의 공포에 휩싸이지 않고, 호흡과 마음 다스리기로 침착함을 유지하며 감정적으로 자신을 보호하는 능력"
+      },
+      "4a": {
+        code: "4a. 피해 통제 및 평가",
+        desc: "큰 흔들림이 멈춘 뒤 화재·낙하물·부상 등 추가 피해를 막고 주변의 위험 요소를 점검하여 안전을 확인하는 행동"
+      }
+    };
+
+    const chapters = [
+      {
+        stageLabel: "도입: 등굣길",
+        domain: "intro",
+        cuts: [
+          {
+            svgKey: "morning",
+            caption: "장면 1. 아침 8시 40분, 학교 앞 등굣길",
+            dialogues: [
+              { speaker: "재욱", tagClass: "tag-jaewook", text: "안녕, 민지야! 어제 뉴스에서 지진 대피 훈련 소식을 봤어. 우리 반도 오늘 안전 수업을 한대!" },
+              { speaker: "민지", tagClass: "tag-minji", text: "안녕, 재욱아... 사실 나는 땅이 흔들린다고 생각만 해도 심장이 두근거리고 너무 무서워." }
+            ]
+          },
+          {
+            svgKey: "classroom",
+            caption: "장면 2. 4학년 2반 교실",
+            dialogues: [
+              { speaker: "재욱", tagClass: "tag-jaewook", text: "걱정 마! 미리 약속을 정하고 비상 가방도 챙겨 두면 전혀 무섭지 않대. 자, 선생님 들어오신다!" },
+              { speaker: "선생님", tagClass: "tag-teacher", text: "여러분, 반가워요! 오늘은 지진이 났을 때 서로를 연결하고 안전하게 지키는 계획을 함께 세워볼 거예요." }
+            ]
+          }
+        ],
+        activity: null,
+        nextChapter: 1
+      },
+      {
+        stageLabel: "1단계 (1a)",
+        domain: "1a",
+        cuts: [
+          {
+            svgKey: "classroom",
+            caption: "장면 3. [1a] 지진 대비 가방 챙기기 · 연결 계획 · 안전 장비 수업",
+            dialogues: [
+              { speaker: "선생님", tagClass: "tag-teacher", text: "지진에 대비해 비상 가방을 미리 싸두고, 가족과 만날 약속 장소와 안전 장비 사용법을 꼭 익혀두어야 해요." },
+              { speaker: "재욱", tagClass: "tag-jaewook", text: "좋아! 먼저 나만의 지진 대비 가방에 꼭 필요한 준비물만 골라 담은 뒤, 안전 연결 지도와 소화기 순서를 맞춰보자!" }
+            ]
+          }
+        ],
+        activity: "render1aActivity",
+        nextChapter: 2
+      },
+      {
+        stageLabel: "긴급 상황!",
+        domain: "intro",
+        cuts: [
+          {
+            svgKey: "quakeUnderDesk",
+            quake: true,
+            caption: "장면 4. 우르르 쾅쾅! 갑자기 지진이 발생했다!",
+            dialogues: [
+              { speaker: "민지", tagClass: "tag-minji", text: "꺄악!! 재욱아, 교실이 심하게 흔들려! 얼른 튼튼한 책상 아래로 들어가서 다리를 꽉 잡자!" },
+              { speaker: "재욱", tagClass: "tag-jaewook", text: "그래, 민지야! 창문과 사물함에서 떨어져 책상 밑에서 머리를 보호해! 아래 버튼을 눌러 대피를 시작하자!" }
+            ]
+          }
+        ],
+        activity: "renderQuakeTrigger",
+        nextChapter: 3
+      },
+      {
+        stageLabel: "2단계 (2a)",
+        domain: "2a",
+        cuts: [
+          {
+            svgKey: "quakeUnderDesk",
+            quake: true,
+            caption: "장면 5. [2a] 교실·집·놀이터 장소에 맞게 내 몸 보호하기",
+            dialogues: [
+              { speaker: "재욱", tagClass: "tag-jaewook", text: "교실에서는 책상 다리를 대각선으로 꽉 잡아야 해! 그럼 집이나 놀이터에 있을 때는 어디로 대피해야 할까?" },
+              { speaker: "민지", tagClass: "tag-minji", text: "응! 교실 책상 밑 방어에 이어서 집과 놀이터에서도 안전한 곳을 직접 골라 대피해 보자!" }
+            ]
+          }
+        ],
+        activity: "render2aActivity",
+        nextChapter: 4
+      },
+      {
+        stageLabel: "3단계 (3a)",
+        domain: "3a",
+        cuts: [
+          {
+            svgKey: "hallway",
+            caption: "장면 6. [3a] 공포에 휩싸이지 않고 침착함 유지하기",
+            dialogues: [
+              { speaker: "민지", tagClass: "tag-minji", text: "흑... 여진 소리가 또 들려. 다리가 후들거려서 한 걸음도 못 움직이겠어... 혼자 뛰어갈래!" },
+              { speaker: "재욱", tagClass: "tag-jaewook", text: "민지야, 잠깐 멈춰! 공포에 휩싸여 혼자 뛰면 더 위험해. 나랑 같이 숨을 고르며 마음을 진정시키자!" }
+            ]
+          }
+        ],
+        activity: "render3aActivity",
+        nextChapter: 5
+      },
+      {
+        stageLabel: "4단계 (4a)",
+        domain: "4a",
+        cuts: [
+          {
+            svgKey: "hallway",
+            caption: "장면 7. [4a] 추가 피해 방지와 주변 위험 점검",
+            dialogues: [
+              { speaker: "재욱", tagClass: "tag-jaewook", text: "큰 흔들림이 멈췄어! 이제 운동장으로 나가기 전에 전기 차단기를 내리고 가방으로 머리를 보호한 뒤 주변을 점검하자!" },
+              { speaker: "민지", tagClass: "tag-minji", text: "발목을 삐끗한 친구도 살피고, 복도에 떨어진 유리 조각을 피해 안전하게 출구로 대피하자!" }
+            ]
+          }
+        ],
+        activity: "render4aActivity",
+        nextChapter: 6
+      },
+      {
+        stageLabel: "총정리 O/X 퀴즈",
+        domain: "intro",
+        cuts: [
+          {
+            svgKey: "quizIntro",
+            caption: "장면 8. 운동장 집결 전! 오늘 배운 지진 안전 수칙 O/X 퀴즈 총정리",
+            dialogues: [
+              { speaker: "선생님", tagClass: "tag-teacher", text: "모두 정말 침착하게 잘 대피했어요! 마지막으로 오늘 배운 내용을 O/X 퀴즈로 총정리해 볼까요?" },
+              { speaker: "재욱", tagClass: "tag-jaewook", text: "좋아요! 5문제를 모두 풀고 우리 반 지진 안전 지킴이 수료증을 받자!" }
+            ]
+          }
+        ],
+        activity: "renderOXQuizActivity",
+        nextChapter: "ending"
+      }
+    ];
+
+    let currentChapterIdx = 0;
+    let currentCutIdx = 0;
+
+    function playSound(type) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        if (type === "quake") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(140, ctx.currentTime);
+          osc.frequency.linearRampToValueAtTime(90, ctx.currentTime + 0.6);
+          gain.gain.setValueAtTime(0.12, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.65);
+        } else if (type === "ok") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(523, ctx.currentTime);
+          osc.frequency.setValueAtTime(659, ctx.currentTime + 0.12);
+          osc.frequency.setValueAtTime(784, ctx.currentTime + 0.22);
+          gain.gain.setValueAtTime(0.09, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.36);
+        } else {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(220, ctx.currentTime);
+          osc.frequency.linearRampToValueAtTime(160, ctx.currentTime + 0.25);
+          gain.gain.setValueAtTime(0.09, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+        }
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.65);
+      } catch (e) {}
+    }
+
+    function launchFireworks() {
+      const layer = document.getElementById("fireworksLayer");
+      if (!layer) return;
+      const colors = ["#ef4444", "#f59e0b", "#10b981", "#3b82f6", "#ec4899", "#8b5cf6", "#fde047"];
+      const bursts = [
+        { x: window.innerWidth * 0.3, y: window.innerHeight * 0.35 },
+        { x: window.innerWidth * 0.5, y: window.innerHeight * 0.28 },
+        { x: window.innerWidth * 0.7, y: window.innerHeight * 0.35 }
+      ];
+
+      bursts.forEach((b, bIdx) => {
+        setTimeout(() => {
+          for (let i = 0; i < 24; i++) {
+            const p = document.createElement("div");
+            p.className = "fw-particle";
+            const angle = (Math.PI * 2 * i) / 24;
+            const dist = 70 + Math.random() * 95;
+            p.style.left = b.x + "px";
+            p.style.top = b.y + "px";
+            p.style.backgroundColor = colors[(i + bIdx) % colors.length];
+            p.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
+            p.style.setProperty("--dy", `${Math.sin(angle) * dist}px`);
+            layer.appendChild(p);
+            setTimeout(() => p.remove(), 1100);
+          }
+        }, bIdx * 160);
+      });
+    }
+
+    function updateHeartsUI() {
+      const full = "❤️".repeat(Math.max(0, hearts));
+      const empty = "🤍".repeat(Math.max(0, maxHearts - hearts));
+      document.getElementById("heartsDisplay").textContent = full + empty;
+    }
+
+    function loseHeart() {
+      playSound("err");
+      hearts = Math.max(0, hearts - 1);
+      updateHeartsUI();
+      if (hearts === 0) {
+        document.getElementById("heartModal").classList.add("show");
+      }
+    }
+
+    function refillHearts() {
+      hearts = 2;
+      updateHeartsUI();
+      document.getElementById("heartModal").classList.remove("show");
+    }
+
+    function switchView(viewId) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById(viewId).classList.add("active");
+    }
+
+    function startComicIntro() {
+      const val = document.getElementById("studentNameInput").value.trim();
+      studentName = val ? val : "4학년 어린이";
+      switchView("viewStory");
+      loadChapter(0);
+    }
+
+    function loadChapter(idx) {
+      currentChapterIdx = idx;
+      currentCutIdx = 0;
+      const chap = chapters[idx];
+
+      document.getElementById("stagePill").textContent = chap.stageLabel;
+
+      const banner = document.getElementById("domainBanner");
+      if (chap.domain !== "intro" && domainMeta[chap.domain]) {
+        banner.classList.add("active");
+        document.getElementById("domainCode").textContent = domainMeta[chap.domain].code;
+        document.getElementById("domainDesc").textContent = domainMeta[chap.domain].desc;
+      } else {
+        banner.classList.remove("active");
+      }
+
+      renderCut();
+    }
+
+    function renderCut() {
+      const chap = chapters[currentChapterIdx];
+      const cut = chap.cuts[currentCutIdx];
+      const shell = document.getElementById("appShell");
+
+      document.getElementById("sceneCaption").textContent = cut.caption;
+      document.getElementById("cutIndicator").textContent = `컷 ${currentCutIdx + 1} / ${chap.cuts.length}`;
+      document.getElementById("comicSceneHost").innerHTML = comicSceneSVGs[cut.svgKey] || "";
+
+      if (cut.quake) {
+        shell.classList.add("quake-active");
+        playSound("quake");
+        setTimeout(() => shell.classList.remove("quake-active"), 1400);
+      } else {
+        shell.classList.remove("quake-active");
+      }
+
+      document.getElementById("dialogueStrip").innerHTML = cut.dialogues.map(d => `
+        <div class="comic-speech">
+          <span class="speaker-tag ${d.tagClass}">${d.speaker}</span><br />
+          ${d.text}
+        </div>
+      `).join("");
+
+      const nextBtn = document.getElementById("nextCutBtn");
+      const host = document.getElementById("interactiveHost");
+
+      if (currentCutIdx < chap.cuts.length - 1) {
+        nextBtn.style.display = "inline-flex";
+        nextBtn.textContent = "다음 컷 ▶";
+        host.innerHTML = "";
+      } else {
+        if (chap.activity) {
+          nextBtn.style.display = "none";
+          window[chap.activity](host);
+        } else {
+          nextBtn.style.display = "inline-flex";
+          nextBtn.textContent = "다음 단계로 ▶";
+        }
+      }
+    }
+
+    function nextComicCut() {
+      const chap = chapters[currentChapterIdx];
+      if (currentCutIdx < chap.cuts.length - 1) {
+        currentCutIdx++;
+        renderCut();
+      } else {
+        goToNextChapter();
+      }
+    }
+
+    function goToNextChapter() {
+      const next = chapters[currentChapterIdx].nextChapter;
+      if (next === "ending") {
+        showEnding();
+      } else {
+        loadChapter(next);
+      }
+    }
+
+    function renderQuakeTrigger(host) {
+      host.innerHTML = `
+        <div class="activity-box" style="text-align: center; background: #fef2f2; border-color: #fca5a5;">
+          <p class="activity-guide" style="color: #991b1b; font-weight: bold; font-size: 1.05rem;">
+            ⚠️ 교실이 크게 흔들리고 있습니다! 지진 안전 수칙을 실천하러 출발할까요?
+          </p>
+          <button class="btn btn-danger" onclick="goToNextChapter()">🚨 지진 대피 시뮬레이션 시작!</button>
+        </div>
+      `;
+    }
+
+    /* =========================================================
+       [1a] 활동: 나만의 지진 대비 가방 챙기기 + 연결 지도 + 소화기 순서
+    ========================================================= */
+    const bagItemsData = [
+      { id: "water", emoji: "💧", name: "생수 (마실 물)", desc: "단수에 대비한 식수", needed: true },
+      { id: "game", emoji: "🎮", name: "휴대용 게임기", desc: "대피 시 불필요한 짐", needed: false, reason: "게임기는 생존에 꼭 필요한 물건이 아니에요. 가방이 무거워지면 대피가 늦어져요!" },
+      { id: "food", emoji: "🍫", name: "비상식량 (초코바·통조림)", desc: "불 없이 먹는 음식", needed: true },
+      { id: "glass", emoji: "🍾", name: "유리병 탄산음료", desc: "깨질 위험이 있는 병", needed: false, reason: "유리병은 지진 충격에 깨져 손을 다칠 수 있어요! 플라스틱 생수를 챙겨야 해요." },
+      { id: "light", emoji: "🔦", name: "비상 손전등", desc: "정전 시 어둠 밝히기", needed: true },
+      { id: "firstaid", emoji: "🩹", name: "구급상자 (소독약·붕대)", desc: "작은 상처 응급처치", needed: true },
+      { id: "book", emoji: "📚", name: "무거운 백과사전", desc: "두껍고 무거운 책", needed: false, reason: "무거운 책은 가방을 너무 무겁게 만들어 빠르게 이동하기 어렵게 해요!" },
+      { id: "whistle", emoji: "📣", name: "호루라기", desc: "갇혔을 때 구조 신호", needed: true },
+      { id: "doll", emoji: "🧸", name: "커다란 곰인형", desc: "부피가 큰 장난감", needed: false, reason: "부피가 큰 인형을 넣으면 정작 중요한 구급상자와 물을 넣을 자리가 부족해져요!" },
+      { id: "mask", emoji: "😷", name: "방진 마스크", desc: "먼지·연기 흡입 차단", needed: true }
+    ];
+
+    let packedCount = 0;
+    let selectedChipId = null;
+    let matched1aCount = 0;
+    let seqOrder = [];
+
+    function render1aActivity(host) {
+      packedCount = 0;
+      selectedChipId = null;
+      matched1aCount = 0;
+      seqOrder = [];
+
+      host.innerHTML = `
+        <div class="activity-box">
+          <div class="activity-title">🎒 미션 1-1. 나만의 지진 대비 가방 챙기기 (필수 준비물 6개 담기)</div>
+          <p class="activity-guide">여러 물건 중 <strong>지진 대피 시 꼭 필요한 준비물 6개</strong>만 클릭해서 내 비상 가방에 담아주세요!</p>
+
+          <div class="bag-layout">
+            <div class="items-shelf">
+              ${bagItemsData.map(item => `
+                <button class="pack-item-btn" id="bag-item-${item.id}" onclick="pickBagItem('${item.id}', this)">
+                  <span class="pack-item-emoji">${item.emoji}</span>
+                  <div class="pack-item-info">
+                    <strong>${item.name}</strong>
+                    <span>${item.desc}</span>
+                  </div>
+                </button>
+              `).join("")}
+            </div>
+
+            <div class="backpack-zone">
+              <div style="font-size: 3.4rem;">🎒</div>
+              <div style="font-weight: 800; color: #92400e; font-size: 1.05rem;">나의 지진 대비 가방</div>
+              <div style="font-size: 0.9rem; color: #b45309; margin-top: 2px;" id="bagCounterText">담긴 준비물: 0 / 6개</div>
+              <div class="bag-slots-list" id="bagSlotsList">
+                <span style="font-size: 0.85rem; color: #94a3b8;">왼쪽에서 필요한 물건을 눌러 담아보세요!</span>
+              </div>
+            </div>
+          </div>
+          <div class="feedback-toast" id="fb1a-bag"></div>
+
+          <div id="part1a-map" style="display: none; margin-top: 22px; border-top: 2px dashed #cbd5e1; padding-top: 18px;">
+            <div class="activity-title">🗺️ 미션 1-2. 우리 동네 안전 연결 지도 완성하기 (드래그 또는 터치 선택)</div>
+            <p class="activity-guide">오른쪽 카드를 끌어다(또는 클릭 후 빈칸 클릭) 알맞은 약속 칸에 넣어주세요.</p>
+
+            <div class="dnd-board">
+              <div class="drop-slots">
+                <div class="drop-slot" ondragover="allowDrop(event)" ondrop="dropChip(event, 'family')" onclick="clickSlot('family', this)">
+                  <span class="slot-label">1. 전화가 끊겼을 때 가족과 만날 약속 장소</span>
+                  <span class="slot-target" id="slot-family">여기에 놓기</span>
+                </div>
+                <div class="drop-slot" ondragover="allowDrop(event)" ondrop="dropChip(event, 'together')" onclick="clickSlot('together', this)">
+                  <span class="slot-label">2. 대피할 때 친구·이웃과 함께 행동하는 방법</span>
+                  <span class="slot-target" id="slot-together">여기에 놓기</span>
+                </div>
+                <div class="drop-slot" ondragover="allowDrop(event)" ondrop="dropChip(event, 'light')" onclick="clickSlot('light', this)">
+                  <span class="slot-label">3. 정전으로 어두워졌을 때 길을 비추는 장비</span>
+                  <span class="slot-target" id="slot-light">여기에 놓기</span>
+                </div>
+              </div>
+
+              <div class="drag-pool">
+                <div class="drag-chip" id="chip-light" draggable="true" ondragstart="dragStart(event, 'light')" onclick="selectChip('light')">
+                  🔦 비상 손전등 준비하기
+                </div>
+                <div class="drag-chip" id="chip-family" draggable="true" ondragstart="dragStart(event, 'family')" onclick="selectChip('family')">
+                  🏫 학교 운동장(지정 대피소) 정하기
+                </div>
+                <div class="drag-chip" id="chip-together" draggable="true" ondragstart="dragStart(event, 'together')" onclick="selectChip('together')">
+                  🤝 서로 손을 잡고 질서 있게 함께 이동
+                </div>
+              </div>
+            </div>
+            <div class="feedback-toast" id="fb1a-1"></div>
+          </div>
+
+          <div id="part1a-2" style="display: none; margin-top: 22px; border-top: 2px dashed #cbd5e1; padding-top: 18px;">
+            <div class="activity-title">🧯 미션 1-3. 안전 장비(소화기) 올바른 사용 순서 누르기</div>
+            <p class="activity-guide">작은 불이 났을 때 소화기를 사용하는 순서대로 <strong>1번 → 2번 → 3번</strong> 카드를 차례로 클릭하세요!</p>
+            <div class="seq-cards">
+              <div class="seq-card" id="seq-hose" onclick="pickSequence('hose', this)">
+                <div style="font-size: 2rem; margin-bottom: 6px;">💦</div>
+                <strong>호스를 불쪽으로 향하기</strong>
+                <p style="font-size: 0.85rem; color: #64748b; margin-top: 4px;">노즐을 불꽃 아랫부분으로 겨눕니다.</p>
+              </div>
+              <div class="seq-card" id="seq-pin" onclick="pickSequence('pin', this)">
+                <div style="font-size: 2rem; margin-bottom: 6px;">📌</div>
+                <strong>안전핀 뽑기</strong>
+                <p style="font-size: 0.85rem; color: #64748b; margin-top: 4px;">손잡이 위쪽의 노란 안전핀을 먼저 뽑습니다.</p>
+              </div>
+              <div class="seq-card" id="seq-handle" onclick="pickSequence('handle', this)">
+                <div style="font-size: 2rem; margin-bottom: 6px;">✊</div>
+                <strong>손잡이를 꽉 움켜쥐기</strong>
+                <p style="font-size: 0.85rem; color: #64748b; margin-top: 4px;">손잡이를 힘껏 눌러 소화 약제를 뿌립니다.</p>
+              </div>
+            </div>
+            <div class="feedback-toast" id="fb1a-2"></div>
+            <div style="text-align: right; margin-top: 14px;">
+              <button class="btn btn-success" id="btnNext1a" style="display: none;" onclick="goToNextChapter()">1a 활동 완료! 다음으로 ▶</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function pickBagItem(id, btnEl) {
+      const item = bagItemsData.find(x => x.id === id);
+      if (!item || btnEl.classList.contains("packed")) return;
+      const fb = document.getElementById("fb1a-bag");
+
+      if (item.needed) {
+        playSound("ok");
+        btnEl.classList.add("packed");
+        btnEl.disabled = true;
+        packedCount++;
+
+        const list = document.getElementById("bagSlotsList");
+        if (packedCount === 1) list.innerHTML = "";
+        list.insertAdjacentHTML("beforeend", `<span class="bag-tag">${item.emoji} ${item.name}</span>`);
+        document.getElementById("bagCounterText").textContent = `담긴 준비물: ${packedCount} / 6개`;
+
+        fb.className = "feedback-toast ok";
+        fb.textContent = `✅ [${item.name}] 추가! 지진 대피 시 꼭 필요한 준비물이에요.`;
+
+        if (packedCount === 6) {
+          fb.textContent = "🎉 나만의 지진 대비 가방 완성! 이제 아래에서 우리 동네 안전 연결 지도도 완성해 보세요.";
+          document.getElementById("part1a-map").style.display = "block";
+        }
+      } else {
+        loseHeart();
+        fb.className = "feedback-toast err";
+        fb.textContent = `❌ [${item.name}]은(는) 담지 않아요! ${item.reason}`;
+      }
+    }
+
+    function allowDrop(ev) { ev.preventDefault(); }
+
+    function dragStart(ev, id) {
+      selectedChipId = id;
+      ev.dataTransfer.setData("text/plain", id);
+    }
+
+    function selectChip(id) {
+      document.querySelectorAll(".drag-chip").forEach(c => c.classList.remove("selected-chip"));
+      selectedChipId = id;
+      const el = document.getElementById("chip-" + id);
+      if (el && !el.classList.contains("used")) el.classList.add("selected-chip");
+    }
+
+    function dropChip(ev, targetType) {
+      ev.preventDefault();
+      const id = ev.dataTransfer.getData("text/plain") || selectedChipId;
+      validateDrop1a(id, targetType, ev.currentTarget);
+    }
+
+    function clickSlot(targetType, slotEl) {
+      if (!selectedChipId) return;
+      validateDrop1a(selectedChipId, targetType, slotEl);
+    }
+
+    function validateDrop1a(chipId, targetType, slotEl) {
+      if (!chipId || slotEl.classList.contains("filled")) return;
+      const fb = document.getElementById("fb1a-1");
+
+      if (chipId === targetType) {
+        playSound("ok");
+        slotEl.classList.add("filled");
+        const chipEl = document.getElementById("chip-" + chipId);
+        document.getElementById("slot-" + targetType).textContent = chipEl.textContent.trim();
+        chipEl.classList.remove("selected-chip");
+        chipEl.classList.add("used");
+        selectedChipId = null;
+        matched1aCount++;
+
+        fb.className = "feedback-toast ok";
+        fb.textContent = "✅ 정확해요! 가족·이웃과의 연결 약속을 잘 연결했습니다.";
+
+        if (matched1aCount === 3) {
+          fb.textContent = "🎉 우리 동네 안전 연결 지도 완성! 마지막으로 소화기 사용 순서를 맞춰보세요.";
+          document.getElementById("part1a-2").style.display = "block";
+        }
+      } else {
+        loseHeart();
+        fb.className = "feedback-toast err";
+        fb.textContent = "❌ 설명과 카드가 맞지 않아요! 왼쪽 문장을 다시 읽고 알맞은 약속 카드를 연결해 보세요.";
+      }
+    }
+
+    function pickSequence(stepKey, cardEl) {
+      if (seqOrder.includes(stepKey)) return;
+      const expected = ["pin", "hose", "handle"];
+      const currentPos = seqOrder.length;
+      const fb = document.getElementById("fb1a-2");
+
+      if (stepKey === expected[currentPos]) {
+        playSound("ok");
+        seqOrder.push(stepKey);
+        cardEl.classList.add("picked");
+        cardEl.insertAdjacentHTML("afterbegin", `<span class="seq-badge">${seqOrder.length}</span>`);
+
+        if (seqOrder.length === 3) {
+          fb.className = "feedback-toast ok";
+          fb.textContent = "🎉 완벽해요! 소화기는 [① 안전핀 뽑기 → ② 호스를 불쪽으로 향하기 → ③ 손잡이 움켜쥐기] 순서로 사용합니다.";
+          document.getElementById("btnNext1a").style.display = "inline-flex";
+        } else {
+          fb.className = "feedback-toast ok";
+          fb.textContent = `👍 ${seqOrder.length}번째 단계 정답! 다음 순서를 눌러주세요.`;
+        }
+      } else {
+        loseHeart();
+        fb.className = "feedback-toast err";
+        fb.textContent = "❌ 순서가 달라요! 소화기를 쓰려면 제일 먼저 노란 '안전핀'을 뽑고, 호스를 불쪽으로 향한 뒤 손잡이를 눌러야 해요.";
+      }
+    }
+
+    /* =========================================================
+       [2a] 활동:
+       - 미션 2-1: 교실 책상 다리 꾹 누르기 방어
+       - 미션 2-2: 집에서 튼튼한 식탁 밑으로 들어가기 시뮬레이션 (신규 추가!)
+       - 미션 2-3: 놀이터에서 넓은 공터로 대피하기 시뮬레이션 (신규 추가!)
+       - 세 컷 만화 총정리 & 세부 상황 아코디언
+    ========================================================= */
+    let holdProgress = 0;
+    let holdInterval = null;
+    let holdDone = false;
+    let homeSimDone = false;
+    let playgroundSimDone = false;
+
+    const detailSituationsList = [
+      {
+        key: "noTable",
+        title: "▶ 튼튼한 식탁이 없다면?",
+        heading: "방석이나 이불로 머리를 감싸고 벽 모서리로 이동해요",
+        desc: "숨을 만한 튼튼한 식탁이 없다면 방석·베개·두꺼운 책 등으로 머리와 목을 감싼 뒤, 유리창이나 넘어질 수 있는 책장·냉장고에서 멀리 떨어진 실내 기둥이나 벽 모서리 쪽에 몸을 낮추고 웅크려요."
+      },
+      {
+        key: "theater",
+        title: "▶ 극장에 있다면?",
+        heading: "출구로 한꺼번에 뛰어나가지 말고 좌석 사이에서 머리를 보호해요",
+        desc: "어두운 극장이나 공연장에서 놀라 출구로 몰리면 서로 밟혀 큰 사고가 날 수 있어요. 흔들림이 멈출 때까지 자리에 앉아 가방이나 두 손으로 머리를 감싸고 숙인 뒤, 안내 직원의 지시에 따라 질서 있게 이동해요."
+      },
+      {
+        key: "street",
+        title: "▶ 거리에 있다면?",
+        heading: "건물 외벽·간판·전봇대에서 멀리 떨어져 넓은 빈터로 이동해요",
+        desc: "거리에서는 건물 유리창, 간판, 벽돌 담장, 자동판매기, 전봇대가 쓰러지거나 떨어질 수 있어 매우 위험해요. 가방이나 손으로 머리를 보호하면서 공원이나 운동장처럼 넓고 트인 곳으로 피하세요."
+      },
+      {
+        key: "stairs",
+        title: "▶ 계단에 있다면?",
+        heading: "급히 뛰어내려가지 말고 계단 난간을 잡고 자세를 낮춰요",
+        desc: "계단을 오르내리는 중에 지진이 나면 발을 헛디뎌 굴러떨어질 수 있어요. 난간을 꽉 잡고 몸을 낮춘 채 흔들림이 멈추길 기다렸다가, 흔들림이 잦아든 뒤 천천히 1층 밖으로 이동해요."
+      },
+      {
+        key: "wheelchair",
+        title: "▶ 휠체어를 이용한다면?",
+        heading: "가장 먼저 바퀴 잠금장치(브레이크)를 잠그고 머리와 목을 보호해요",
+        desc: "흔들림에 휠체어가 저절로 굴러가지 않도록 바퀴 잠금장치를 단단히 고정해요. 그다음 상체를 앞으로 숙이고 쿠션·가방이나 두 팔로 머리와 목을 감싸 떨어지는 물건으로부터 보호합니다."
+      },
+      {
+        key: "elevator",
+        title: "▶ 엘리베이터에 있다면?",
+        heading: "모든 층 버튼을 눌러 가장 먼저 열리는 층에서 내린 뒤 계단을 이용해요",
+        desc: "지진이 나면 정전으로 엘리베이터가 멈춰 갇힐 수 있으므로 절대 타지 않아요. 이미 타고 있었다면 모든 층의 버튼을 한꺼번에 눌러 문이 가장 먼저 열리는 층에서 즉시 내린 후 비상계단으로 대피해요."
+      }
+    ];
+
+    function render2aActivity(host) {
+      holdProgress = 0;
+      holdDone = false;
+      homeSimDone = false;
+      playgroundSimDone = false;
+
+      host.innerHTML = `
+        <div class="activity-box">
+          <!-- 미션 2-1: 교실 -->
+          <div class="activity-title">🛡️ 미션 2-1. [교실] 책상 아래로 들어가 다리 꽉 잡고 버티기!</div>
+          <p class="activity-guide">지진으로 책상이 미끄러지지 않도록 아래 버튼을 <strong>게이지가 100% 찰 때까지 꾹 누르고(Hold)</strong> 버텨주세요!</p>
+
+          <div class="hold-arena">
+            <div style="font-weight: bold; color: #9a3412;" id="holdStatusText">버튼을 꾹 눌러 책상 다리를 대각선으로 꽉 잡으세요!</div>
+            <div class="progress-track">
+              <div class="progress-fill" id="holdFill"></div>
+            </div>
+            <button class="hold-btn" id="holdBtn"
+              onmousedown="startHold()" onmouseup="stopHold()" onmouseleave="stopHold()"
+              ontouchstart="startHold(event)" ontouchend="stopHold()">
+              ✊ 책상 다리 꽉 잡기 (꾹 누르기)
+            </button>
+          </div>
+
+          <!-- 미션 2-2: 집에서 튼튼한 식탁 밑으로 들어가기 시뮬레이션 -->
+          <div class="sim-place-box" id="part2a-home" style="display: none;">
+            <div class="activity-title">🏠 미션 2-2. [집] 거실에 있을 때 지진이 났다면 어디로 숨을까요?</div>
+            <p class="activity-guide">거실 그림을 보고 재욱이가 몸을 안전하게 숨길 <strong>가장 안전한 장소</strong>를 선택하세요!</p>
+
+            <div class="sim-scene-frame" id="homeSimFrame">
+              ${homeSimSVGs.before}
+            </div>
+
+            <div class="spot-choice-row">
+              <button class="spot-choice-btn" onclick="chooseHomeSpot('window', this)">① 커다란 유리창 앞</button>
+              <button class="spot-choice-btn" onclick="chooseHomeSpot('shelf', this)">② 높은 책장 옆</button>
+              <button class="spot-choice-btn" id="btnHomeTable" onclick="chooseHomeSpot('table', this)">③ 튼튼한 식탁 밑으로 들어가기</button>
+            </div>
+            <div class="feedback-toast" id="fb2a-home"></div>
+          </div>
+
+          <!-- 미션 2-3: 놀이터에서 넓은 공터로 대피하기 시뮬레이션 -->
+          <div class="sim-place-box" id="part2a-playground" style="display: none;">
+            <div class="activity-title">🏞️ 미션 2-3. [놀이터] 밖에서 노는 중 지진이 났다면 어디로 대피할까요?</div>
+            <p class="activity-guide">놀이터 그림을 보고 낙하물이나 시설물 붕괴 위험이 없는 <strong>가장 안전한 대피 장소</strong>를 선택하세요!</p>
+
+            <div class="sim-scene-frame" id="playgroundSimFrame">
+              ${playgroundSimSVGs.before}
+            </div>
+
+            <div class="spot-choice-row">
+              <button class="spot-choice-btn" onclick="choosePlaygroundSpot('slide', this)">① 철제 미끄럼틀 아래</button>
+              <button class="spot-choice-btn" onclick="choosePlaygroundSpot('wall', this)">② 벽돌 담장·가로등 옆</button>
+              <button class="spot-choice-btn" id="btnPlaygroundOpen" onclick="choosePlaygroundSpot('open', this)">③ 건물·기구 없는 넓은 공터로 대피</button>
+            </div>
+            <div class="feedback-toast" id="fb2a-playground"></div>
+          </div>
+
+          <!-- 세 컷 만화 총정리 -->
+          <div id="part2a-summary" style="display: none;">
+            <div class="three-cut-wrap">
+              <span class="three-cut-pill">2a · 교실·집·놀이터에서 장소에 맞게 몸 보호하기</span>
+              <h3 class="three-cut-heading">내가 완성한 세 컷</h3>
+
+              <div class="three-cut-grid">
+                <div class="cut-summary-card">
+                  ${threeCutSVGs.classroom}
+                  <div class="cut-summary-caption">✓ 교실 · 내 몸 지키기</div>
+                </div>
+                <div class="cut-summary-card">
+                  ${threeCutSVGs.home}
+                  <div class="cut-summary-caption">✓ 집 · 튼튼한 식탁 밑</div>
+                </div>
+                <div class="cut-summary-card">
+                  ${threeCutSVGs.playground}
+                  <div class="cut-summary-caption">✓ 놀이터 · 넓은 공터 대피</div>
+                </div>
+              </div>
+
+              <p style="font-size: 0.94rem; color: #475569; font-weight: 600;">
+                궁금한 상황만 카드를 열어 살펴봐요. 열지 않고 바로 이야기로 돌아가도 괜찮아요.
+              </p>
+
+              <div class="accordion-list">
+                ${detailSituationsList.map(item => `
+                  <div class="acc-item" id="acc-${item.key}">
+                    <button class="acc-header" onclick="toggleAccordion('${item.key}')">
+                      <span>${item.title}</span>
+                      <span style="font-size: 0.85rem; color: #64748b;" id="acc-icon-${item.key}">자세히 보기 ▼</span>
+                    </button>
+                    <div class="acc-body">
+                      <div class="acc-illust">${detailSituationSVGs[item.key]}</div>
+                      <div class="acc-text">
+                        <strong>${item.heading}</strong>
+                        ${item.desc}
+                      </div>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+
+              <button class="btn btn-success" onclick="goToNextChapter()">교실 이야기 계속 →</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function chooseHomeSpot(spot, btnEl) {
+      if (homeSimDone) return;
+      const fb = document.getElementById("fb2a-home");
+
+      if (spot === "table") {
+        homeSimDone = true;
+        playSound("ok");
+        document.getElementById("homeSimFrame").innerHTML = homeSimSVGs.after;
+        btnEl.classList.add("safe-done");
+        btnEl.textContent = "✅ ③ 튼튼한 식탁 밑 보호 완료!";
+        fb.className = "feedback-toast ok";
+        fb.textContent = "🎉 정답이에요! 집에서는 유리창과 책장에서 떨어져 튼튼한 식탁 밑으로 들어가 다리를 꽉 잡아야 해요.";
+
+        const pgBox = document.getElementById("part2a-playground");
+        pgBox.style.display = "block";
+        pgBox.scrollIntoView({ behavior: "smooth", block: "center" });
+      } else if (spot === "window") {
+        loseHeart();
+        fb.className = "feedback-toast err";
+        fb.textContent = "❌ 유리창은 지진 흔들림에 깨져 유리 파편이 튈 수 있어 매우 위험해요! 튼튼한 식탁 밑을 선택해 보세요.";
+      } else {
+        loseHeart();
+        fb.className = "feedback-toast err";
+        fb.textContent = "❌ 높은 책장은 흔들리면서 앞으로 쓰러지거나 책이 쏟아질 수 있어요! 튼튼한 식탁 밑을 선택해 보세요.";
+      }
+    }
+
+    function choosePlaygroundSpot(spot, btnEl) {
+      if (playgroundSimDone) return;
+      const fb = document.getElementById("fb2a-playground");
+
+      if (spot === "open") {
+        playgroundSimDone = true;
+        playSound("ok");
+        document.getElementById("playgroundSimFrame").innerHTML = playgroundSimSVGs.after;
+        btnEl.classList.add("safe-done");
+        btnEl.textContent = "✅ ③ 넓은 공터 대피 완료!";
+        fb.className = "feedback-toast ok";
+        fb.textContent = "🎉 완벽해요! 놀이터에서는 시설물이나 담장에서 멀리 떨어져 탁 트인 넓은 공터에서 머리를 보호해요.";
+
+        const sumBox = document.getElementById("part2a-summary");
+        sumBox.style.display = "block";
+        sumBox.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (spot === "slide") {
+        loseHeart();
+        fb.className = "feedback-toast err";
+        fb.textContent = "❌ 철제 미끄럼틀이나 놀이기구는 흔들리면서 무너지거나 부딪힐 수 있어요! 넓은 공터를 선택해 보세요.";
+      } else {
+        loseHeart();
+        fb.className = "feedback-toast err";
+        fb.textContent = "❌ 벽돌 담장과 가로등은 지진에 무너져 내릴 위험이 커요! 건물·기구가 없는 넓은 공터를 선택해 보세요.";
+      }
+    }
+
+    function toggleAccordion(key) {
+      const el = document.getElementById("acc-" + key);
+      const icon = document.getElementById("acc-icon-" + key);
+      const isOpen = el.classList.toggle("open");
+      icon.textContent = isOpen ? "접기 ▲" : "자세히 보기 ▼";
+    }
+
+    function startHold(ev) {
+      if (ev) ev.preventDefault();
+      if (holdDone) return;
+      document.getElementById("appShell").classList.add("quake-active");
+      clearInterval(holdInterval);
+      holdInterval = setInterval(() => {
+        holdProgress += 4;
+        if (holdProgress > 100) holdProgress = 100;
+        document.getElementById("holdFill").style.width = holdProgress + "%";
+        document.getElementById("holdStatusText").textContent = `책상 다리 방어 중... ${holdProgress}%`;
+
+        if (holdProgress >= 100) {
+          clearInterval(holdInterval);
+          holdDone = true;
+          document.getElementById("appShell").classList.remove("quake-active");
+          playSound("ok");
+          document.getElementById("holdStatusText").innerHTML = "🎉 <strong>교실 방어 성공!</strong> 이제 집과 놀이터 상황도 연습해 보자!";
+          document.getElementById("holdBtn").disabled = true;
+          document.getElementById("holdBtn").textContent = "✅ 교실 책상 아래 보호 완료";
+
+          const homeBox = document.getElementById("part2a-home");
+          homeBox.style.display = "block";
+          homeBox.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }, 90);
+    }
+
+    function stopHold() {
+      if (holdDone) return;
+      clearInterval(holdInterval);
+      document.getElementById("appShell").classList.remove("quake-active");
+      if (holdProgress < 100) {
+        document.getElementById("holdStatusText").textContent = "손을 떼면 책상이 밀려나요! 100%까지 계속 꾹 눌러주세요!";
+      }
+    }
+
+    /* =========================================================
+       [3a] 활동: 인터랙티브 심호흡 타이머 + 마음 온도계 낮추기
+    ========================================================= */
+    let breathRound = 0;
+    let breathRunning = false;
+    let calmCount = 0;
+
+    function render3aActivity(host) {
+      breathRound = 0;
+      breathRunning = false;
+      calmCount = 0;
+
+      host.innerHTML = `
+        <div class="activity-box">
+          <div class="activity-title">🌬️ 미션 3-1. 민지와 함께하는 ‘4-4-4 마음 진정 심호흡’</div>
+          <p class="activity-guide">지진의 공포에 휩싸이지 않도록 아래 버튼을 눌러 <strong>2회 심호흡</strong>을 따라 해 보세요. 원이 커질 때 숨을 들이마시고, 작아질 때 천천히 내쉽니다.</p>
+
+          <div class="breath-stage">
+            <div class="breath-circle" id="breathCircle">준비 완료<br>(0 / 2회)</div>
+            <button class="btn" id="breathStartBtn" onclick="runBreathCycle()">🫧 심호흡 1회 시작하기</button>
+          </div>
+
+          <div id="part3a-2" style="display: none; margin-top: 20px; border-top: 2px dashed #cbd5e1; padding-top: 18px;">
+            <div class="activity-title">🌡️ 미션 3-2. 불안한 마음 온도계 낮추기 (침착한 생각 고르기)</div>
+            <p class="activity-guide">공포와 불안을 키우는 행동을 피하고, <strong>침착함을 유지하게 돕는 생각/행동 카드 2개</strong>를 골라 마음 온도계를 초록색으로 낮춰주세요!</p>
+
+            <div style="font-weight: bold; font-size: 0.92rem; color: #b91c1c;" id="thermoLabel">현재 불안 온도: 90°C (매우 놀람 😰)</div>
+            <div class="thermo-bar">
+              <div class="thermo-fill" id="thermoFill"></div>
+            </div>
+
+            <div class="thought-cards">
+              <div class="thought-card" onclick="pickThought(false, this)">
+                😱 "너무 무서우니까 소리를 지르며 혼자 계단으로 먼저 뛰어내려가자!"
+              </div>
+              <div class="thought-card" onclick="pickThought(true, this)">
+                💙 "무섭지만 나는 안전 수칙을 알고 있어. 선생님 안내에 따라 질서 있게 움직이자!"
+              </div>
+              <div class="thought-card" onclick="pickThought(true, this)">
+                🤝 "옆에 있는 민지에게 '괜찮아, 우리 함께 안전하게 나갈 수 있어'라고 격려해 주자!"
+              </div>
+              <div class="thought-card" onclick="pickThought(false, this)">
+                😭 "어차피 다 무너질 거야. 아무것도 못 하겠으니 그냥 울면서 주저앉아 있자."
+              </div>
+            </div>
+
+            <div class="feedback-toast" id="fb3a"></div>
+            <div style="text-align: right; margin-top: 14px;">
+              <button class="btn btn-success" id="btnNext3a" style="display: none;" onclick="goToNextChapter()">3a 활동 완료! 다음으로 ▶</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function runBreathCycle() {
+      if (breathRunning || breathRound >= 2) return;
+      breathRunning = true;
+      const circle = document.getElementById("breathCircle");
+      const btn = document.getElementById("breathStartBtn");
+      btn.disabled = true;
+
+      circle.className = "breath-circle inhale";
+      circle.innerHTML = "코로 깊게<br>숨 들이마시기 (4초)";
+
+      setTimeout(() => {
+        circle.className = "breath-circle hold";
+        circle.innerHTML = "잠시 숨<br>멈추기 (3초)";
+      }, 4000);
+
+      setTimeout(() => {
+        circle.className = "breath-circle exhale";
+        circle.innerHTML = "입으로 길게<br>숨 내쉬기 (4초)";
+      }, 7000);
+
+      setTimeout(() => {
+        breathRound++;
+        breathRunning = false;
+        playSound("ok");
+
+        if (breathRound < 2) {
+          circle.innerHTML = `좋아요!<br>(${breathRound} / 2회 완료)`;
+          btn.disabled = false;
+          btn.textContent = "🫧 심호흡 2회차 시작하기";
+        } else {
+          circle.innerHTML = "마음 진정 완료!<br>(2 / 2회)";
+          btn.textContent = "✅ 심호흡 완료";
+          document.getElementById("part3a-2").style.display = "block";
+        }
+      }, 11000);
+    }
+
+    function pickThought(isHelpful, cardEl) {
+      if (cardEl.classList.contains("done")) return;
+      const fb = document.getElementById("fb3a");
+
+      if (isHelpful) {
+        playSound("ok");
+        cardEl.classList.add("done");
+        calmCount++;
+
+        const fill = document.getElementById("thermoFill");
+        const label = document.getElementById("thermoLabel");
+
+        if (calmCount === 1) {
+          fill.style.width = "50%";
+          fill.style.background = "#f59e0b";
+          label.style.color = "#b45309";
+          label.textContent = "현재 불안 온도: 50°C (점점 진정되는 중 🙂)";
+          fb.className = "feedback-toast ok";
+          fb.textContent = "👍 맞아요! 침착한 자기 대화가 공포를 줄여줍니다. 나머지 하나도 찾아보세요!";
+        } else if (calmCount === 2) {
+          fill.style.width = "20%";
+          fill.style.background = "#10b981";
+          label.style.color = "#065f46";
+          label.textContent = "현재 불안 온도: 20°C (침착하고 안정된 상태 😊)";
+          fb.className = "feedback-toast ok";
+          fb.textContent = "🎉 민지가 완전히 진정되었어요! 공포에 휩싸이지 않고 서로 격려하며 침착함을 지켰습니다.";
+          document.getElementById("btnNext3a").style.display = "inline-flex";
+        }
+      } else {
+        loseHeart();
+        fb.className = "feedback-toast err";
+        fb.textContent = "❌ 공포에 휩싸여 소리를 지르며 뛰거나 주저앉으면 더 위험해져요! 침착함을 유지하는 생각을 골라보세요.";
+      }
+    }
+
+    /* =========================================================
+       [4a] 활동: 차단기 내리기 + 머리 위 가방 얹기 + 부상 친구 점검 + 복도 유리 파편 회피 게임
+    ========================================================= */
+    let resolved4aCount = 0;
+    let leverDragging = false;
+    let leverStartY = 0;
+    let leverPulledDone = false;
+    let bagPlacedDone = false;
+
+    const corridorMap = [
+      [0, 1, 0, 0, 1, 0, 0],
+      [0, 1, 0, 2, 1, 0, 1],
+      [0, 0, 0, 2, 0, 0, 1],
+      [1, 1, 0, 0, 0, 2, 0],
+      [1, 0, 0, 1, 0, 0, 9]
+    ];
+    let playerPos = { r: 0, c: 0 };
+    let corridorGameActive = false;
+    let corridorGameCleared = false;
+
+    function render4aActivity(host) {
+      resolved4aCount = 0;
+      leverPulledDone = false;
+      bagPlacedDone = false;
+      corridorGameActive = false;
+      corridorGameCleared = false;
+
+      host.innerHTML = `
+        <div class="activity-box" id="mission4a1Box">
+          <div class="activity-title">🔍 미션 4-1. 2차 피해 차단 및 현장 점검하기 (직접 조작 미션 3가지)</div>
+          <p class="activity-guide">추가 부상과 화재·낙하물 피해를 막기 위해 아래 3가지 안전 조치를 직접 손으로 조작해 완료하세요!</p>
+
+          <div class="inspect-grid">
+            <div class="inspect-card" id="insp-elec">
+              <div class="breaker-stage">
+                <div class="breaker-status-badge" id="breakerBadge">⚡ 전원 ON (화재 위험)</div>
+                <div class="breaker-track" id="breakerTrack">
+                  <span>ON</span>
+                  <div class="breaker-lever" id="breakerLever"
+                    onmousedown="startLeverDrag(event)"
+                    ontouchstart="startLeverDrag(event)">
+                    ▼ 내리기
+                  </div>
+                  <span>OFF</span>
+                </div>
+              </div>
+              <div class="inspect-name">1. 교실 전기 차단기 레버 내리기</div>
+              <div class="inspect-desc">빨간색 차단기 레버를 눌러서 <strong>아래(OFF)로 끝까지 끌어내려</strong> 전기를 차단하세요!</div>
+            </div>
+
+            <div class="inspect-card" id="insp-head">
+              <div class="bag-head-stage" id="bagHeadStage"
+                ondragover="event.preventDefault()"
+                ondrop="dropBagOnHead(event)">
+                <svg viewBox="0 0 270 175" width="100%" height="100%">
+                  <line x1="65" y1="0" x2="65" y2="20" stroke="#475569" stroke-width="3"/>
+                  <rect x="38" y="20" width="54" height="10" rx="3" fill="#fde047" stroke="#ca8a04" stroke-width="2" transform="rotate(-8 65 25)"/>
+                  <rect x="218" y="16" width="24" height="16" rx="2" fill="#f87171" transform="rotate(20 230 24)"/>
+                  <rect y="148" width="270" height="27" fill="#d97706" opacity="0.35"/>
+                  <g transform="translate(128, 56)">
+                    <rect x="10" y="54" width="44" height="48" rx="11" fill="#4299e1" stroke="#1e293b" stroke-width="2.2"/>
+                    <path d="M18 54 Q25 63 32 56 Q39 63 46 54 Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/>
+                    <circle cx="32" cy="28" r="24" fill="#fde0c2" stroke="#1e293b" stroke-width="2.3"/>
+                    <path d="M8 26 Q8 3 32 3 Q56 3 56 26 Q44 13 32 15 Q20 13 8 26 Z" fill="#4a2c18" stroke="#1e293b" stroke-width="2"/>
+                    <ellipse cx="22" cy="28" rx="4.5" ry="5.5" fill="#3b2314"/>
+                    <circle cx="20.5" cy="26" r="1.8" fill="#ffffff"/>
+                    <ellipse cx="42" cy="28" rx="4.5" ry="5.5" fill="#3b2314"/>
+                    <circle cx="40.5" cy="26" r="1.8" fill="#ffffff"/>
+                    <ellipse cx="16" cy="36" rx="4.5" ry="2.5" fill="#fca5a5" opacity="0.85"/>
+                    <ellipse cx="48" cy="36" rx="4.5" ry="2.5" fill="#fca5a5" opacity="0.85"/>
+                    <path d="M27 40 Q32 44 37 40" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+                    <path id="jaewookArms" d="M10 62 L-4 86 M54 62 L68 86" stroke="#4299e1" stroke-width="9" stroke-linecap="round"/>
+                  </g>
+                </svg>
+
+                <div class="head-drop-zone" id="headDropZone" onclick="clickPlaceBag()">여기에 가방 얹기</div>
+
+                <div class="draggable-bag-item" id="draggableBag" draggable="true"
+                  ondragstart="dragBagStart(event)"
+                  onclick="clickPlaceBag()"
+                  title="끌어서 재욱이 머리 위에 얹어주세요!">
+                  <svg viewBox="0 0 80 65" width="72" height="58">
+                    <rect x="10" y="14" width="60" height="44" rx="12" fill="#5da698" stroke="#1e293b" stroke-width="3"/>
+                    <rect x="18" y="28" width="44" height="22" rx="6" fill="#76b8ab" stroke="#1e293b" stroke-width="2"/>
+                    <path d="M26 14 Q40 2 54 14" fill="none" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+                    <rect x="34" y="24" width="12" height="8" rx="2" fill="#fde047"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="inspect-name">2. 여진 대비 머리 위에 가방 얹기</div>
+              <div class="inspect-desc">왼쪽 아래 <strong>책가방을 끌어다(또는 클릭) 재욱이 머리 위 점선 칸</strong>에 얹어주세요!</div>
+            </div>
+
+            <div class="inspect-card full-span" id="insp-friend" style="grid-column: span 2;">
+              <div style="width: 100%; max-width: 280px; height: 116px; border-radius: 12px; overflow: hidden; border: 2px solid #cbd5e1; margin-bottom: 10px;">
+                ${inspectFriendSVG}
+              </div>
+              <div class="inspect-name">3. 피해 평가: 복도에서 발목을 삐끗한 친구 발견!</div>
+              <div class="inspect-desc">복도 한쪽에 발목을 다쳐 걷기 힘들어하는 친구가 있어요. 어떻게 해야 할까요?</div>
+              <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+                <button class="action-mini-btn" style="background: #64748b;" onclick="wrong4aFriend()">나 혼자 빨리 운동장으로 뛰어간다</button>
+                <button class="action-mini-btn" onclick="resolveFriend4a(this)">상태를 살핀 뒤 함께 부축하고 선생님께 알린다</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="feedback-toast" id="fb4a-1"></div>
+        </div>
+
+        <div id="part4a-2" style="display: none;">
+          <div class="corridor-game-panel">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;">
+              <h3 style="font-size: 1.3rem; font-weight: 900; color: #fde047;">🏃 미션 4-2. 복도 유리 파편을 피해 운동장 출구로 탈출하기!</h3>
+              <span style="background: #2563eb; padding: 4px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: bold;">⌨️ 키보드 방향키(↑ ↓ ← →) 조작</span>
+            </div>
+            <p style="font-size: 0.94rem; color: #cbd5e1; margin-bottom: 14px; line-height: 1.5;">
+              복도 창문이 깨져 날카로운 <strong>유리 조각(🔷)</strong>이 바닥에 흩어져 있어요! 키보드 방향키(또는 아래 방향 버튼)로 <strong>가방을 쓴 재욱이</strong>를 움직여 유리 파편과 사물함을 피해 오른쪽 아래 <strong>초록색 출구(EXIT)</strong>까지 안전하게 이동하세요!
+            </p>
+
+            <div class="corridor-hud">
+              <span id="corridorPosText" style="font-weight: bold; color: #93c5fd;">현재 위치: 출발 지점 (1행 1열)</span>
+              <span id="corridorHintText" style="font-weight: bold; color: #fde68a;">목표: 유리 조각을 피해 EXIT 출구 도착!</span>
+            </div>
+
+            <div class="corridor-board" id="corridorBoard"></div>
+
+            <div class="key-controls-bar">
+              <div class="key-row">
+                <button class="dir-btn" onclick="movePlayer(-1, 0)" title="위로 이동">↑</button>
+              </div>
+              <div class="key-row">
+                <button class="dir-btn" onclick="movePlayer(0, -1)" title="왼쪽 이동">←</button>
+                <button class="dir-btn" onclick="movePlayer(1, 0)" title="아래로 이동">↓</button>
+                <button class="dir-btn" onclick="movePlayer(0, 1)" title="오른쪽 이동">→</button>
+              </div>
+            </div>
+
+            <div class="feedback-toast" id="fb4a-2"></div>
+            <div style="text-align: right; margin-top: 16px;">
+              <button class="btn btn-success" id="btnNext4a" style="display: none;" onclick="goToNextChapter()">4a 활동 완료! 마지막 O/X 퀴즈로 ▶</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      setupLeverEvents();
+    }
+
+    function setupLeverEvents() {
+      const moveHandler = (e) => {
+        if (!leverDragging || leverPulledDone) return;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        const deltaY = Math.max(0, Math.min(58, clientY - leverStartY));
+        const lever = document.getElementById("breakerLever");
+        if (lever) lever.style.top = (8 + deltaY) + "px";
+        if (deltaY >= 46) completeLeverPull();
+      };
+
+      const upHandler = () => {
+        if (!leverDragging) return;
+        leverDragging = false;
+        if (!leverPulledDone) {
+          const lever = document.getElementById("breakerLever");
+          if (lever) lever.style.top = "8px";
+        }
+      };
+
+      window.addEventListener("mousemove", moveHandler);
+      window.addEventListener("touchmove", moveHandler, { passive: false });
+      window.addEventListener("mouseup", upHandler);
+      window.addEventListener("touchend", upHandler);
+    }
+
+    function startLeverDrag(e) {
+      if (leverPulledDone) return;
+      e.preventDefault();
+      leverDragging = true;
+      leverStartY = e.touches ? e.touches[0].clientY : e.clientY;
+    }
+
+    function completeLeverPull() {
+      if (leverPulledDone) return;
+      leverPulledDone = true;
+      leverDragging = false;
+      playSound("ok");
+
+      const lever = document.getElementById("breakerLever");
+      lever.style.top = "62px";
+      lever.classList.add("pulled");
+      lever.textContent = "✅ OFF";
+
+      const badge = document.getElementById("breakerBadge");
+      badge.classList.add("off");
+      badge.textContent = "✅ 전원 OFF (차단 완료)";
+
+      document.getElementById("insp-elec").classList.add("resolved");
+      resolved4aCount++;
+
+      const fb = document.getElementById("fb4a-1");
+      fb.className = "feedback-toast ok";
+      fb.textContent = "✅ 좋아요! 차단기 레버를 아래로 끝까지 끌어내려 2차 화재 위험을 막았어요.";
+      checkAll4a1Done();
+    }
+
+    function dragBagStart(e) {
+      e.dataTransfer.setData("text/plain", "schoolbag");
+    }
+
+    function dropBagOnHead(e) {
+      e.preventDefault();
+      placeBagOnHead();
+    }
+
+    function clickPlaceBag() {
+      placeBagOnHead();
+    }
+
+    function placeBagOnHead() {
+      if (bagPlacedDone) return;
+      bagPlacedDone = true;
+      playSound("ok");
+
+      const bagEl = document.getElementById("draggableBag");
+      bagEl.classList.add("placed-on-head");
+      bagEl.draggable = false;
+
+      const dropZone = document.getElementById("headDropZone");
+      dropZone.classList.add("done");
+      dropZone.textContent = "";
+
+      const arms = document.getElementById("jaewookArms");
+      if (arms) {
+        arms.setAttribute("d", "M10 62 Q-2 28 12 10 M54 62 Q66 28 52 10");
+      }
+
+      document.getElementById("insp-head").classList.add("resolved");
+      resolved4aCount++;
+
+      const fb = document.getElementById("fb4a-1");
+      fb.className = "feedback-toast ok";
+      fb.textContent = "✅ 완벽해요! 재욱이 머리 위에 책가방을 얹어 여진으로 떨어지는 물건으로부터 머리를 보호했어요.";
+      checkAll4a1Done();
+    }
+
+    function resolveFriend4a(btnEl) {
+      const card = document.getElementById("insp-friend");
+      if (card.classList.contains("resolved")) return;
+      playSound("ok");
+      card.classList.add("resolved");
+      resolved4aCount++;
+
+      card.querySelectorAll("button").forEach(b => b.style.display = "none");
+      card.insertAdjacentHTML("beforeend", `<span style="color:#065f46; font-weight:bold;">✅ 부상자 확인 및 선생님께 보고 완료!</span>`);
+
+      const fb = document.getElementById("fb4a-1");
+      fb.className = "feedback-toast ok";
+      fb.textContent = "✅ 훌륭해요! 주변 피해를 살피고 다친 친구를 선생님께 알려 안전하게 대피할 수 있게 했어요.";
+      checkAll4a1Done();
+    }
+
+    function wrong4aFriend() {
+      loseHeart();
+      const fb = document.getElementById("fb4a-1");
+      fb.className = "feedback-toast err";
+      fb.textContent = "❌ 다친 친구를 혼자 두고 가면 더 큰 사고로 이어질 수 있어요! 상태를 살피고 선생님께 함께 알려야 해요.";
+    }
+
+    function checkAll4a1Done() {
+      if (resolved4aCount === 3) {
+        const fb = document.getElementById("fb4a-1");
+        fb.className = "feedback-toast ok";
+        fb.textContent = "🎉 미션 4-1 현장 점검 완료! 이제 아래에 열린 [미션 4-2 복도 탈출 게임]에서 키보드 방향키로 유리 파편을 피해 출구로 이동하세요!";
+        launchCorridorKeyboardGame();
+      }
+    }
+
+    function launchCorridorKeyboardGame() {
+      const panel = document.getElementById("part4a-2");
+      panel.style.display = "block";
+      playerPos = { r: 0, c: 0 };
+      corridorGameActive = true;
+      corridorGameCleared = false;
+      renderCorridorBoard();
+      panel.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function renderCorridorBoard() {
+      const board = document.getElementById("corridorBoard");
+      if (!board) return;
+
+      let html = "";
+      for (let r = 0; r < corridorMap.length; r++) {
+        for (let c = 0; c < corridorMap[r].length; c++) {
+          const val = corridorMap[r][c];
+          const isPlayer = (playerPos.r === r && playerPos.c === c);
+
+          let cls = "c-cell";
+          let inner = "";
+
+          if (r === 0 && c === 0) cls += " start-cell";
+          if (val === 9) cls += " exit-cell";
+          if (val === 1) cls += " glass-cell";
+          if (val === 2) cls += " wall-cell";
+
+          if (isPlayer) {
+            inner = `
+              <svg viewBox="0 0 64 64" width="48" height="48">
+                <rect x="14" y="2" width="36" height="13" rx="5" fill="#5da698" stroke="#1e293b" stroke-width="2"/>
+                <circle cx="32" cy="26" r="13" fill="#fde0c2" stroke="#1e293b" stroke-width="2"/>
+                <path d="M19 24 Q19 12 32 12 Q45 12 45 24 Z" fill="#4a2c18"/>
+                <circle cx="27" cy="26" r="2.2" fill="#3b2314"/>
+                <circle cx="37" cy="26" r="2.2" fill="#3b2314"/>
+                <ellipse cx="23" cy="30" rx="2.5" ry="1.5" fill="#fca5a5"/>
+                <ellipse cx="41" cy="30" rx="2.5" ry="1.5" fill="#fca5a5"/>
+                <rect x="18" y="40" width="28" height="18" rx="6" fill="#4299e1" stroke="#1e293b" stroke-width="2"/>
+              </svg>
+              <span style="font-size:0.68rem; font-weight:900; color:#1e3a8a;">재욱</span>
+            `;
+          } else if (val === 1) {
+            inner = `<span style="font-size:1.35rem;">🔷</span><span style="font-size:0.68rem; font-weight:800; color:#b91c1c;">유리조각</span>`;
+          } else if (val === 2) {
+            inner = `<span style="font-size:1.25rem;">🗄️</span><span style="font-size:0.65rem; color:#e2e8f0;">사물함</span>`;
+          } else if (val === 9) {
+            inner = `<span style="font-size:1.35rem;">🏃</span><span style="font-size:0.72rem; font-weight:900; color:#15803d;">EXIT 출구</span>`;
+          } else if (r === 0 && c === 0) {
+            inner = `<span style="font-size:0.72rem; font-weight:800; color:#1d4ed8;">출발</span>`;
+          }
+
+          html += `<div class="${cls}">${inner}</div>`;
+        }
+      }
+      board.innerHTML = html;
+      document.getElementById("corridorPosText").textContent = `현재 위치: ${playerPos.r + 1}행 ${playerPos.c + 1}열`;
+    }
+
+    function movePlayer(dr, dc) {
+      if (!corridorGameActive || corridorGameCleared) return;
+      const nr = playerPos.r + dr;
+      const nc = playerPos.c + dc;
+      const fb = document.getElementById("fb4a-2");
+
+      if (nr < 0 || nr >= corridorMap.length || nc < 0 || nc >= corridorMap[0].length) return;
+
+      const cell = corridorMap[nr][nc];
+      if (cell === 2) {
+        fb.className = "feedback-toast err";
+        fb.textContent = "🚧 사물함이 가로막고 있어요! 다른 안전한 길로 돌아가세요.";
+        return;
+      }
+
+      if (cell === 1) {
+        loseHeart();
+        fb.className = "feedback-toast err";
+        fb.textContent = "❌ 앗! 바닥에 깨진 유리 조각(🔷)이 있어요! 발을 다치지 않도록 유리 파편을 피해 안전한 길로 이동하세요.";
+        return;
+      }
+
+      playerPos = { r: nr, c: nc };
+      renderCorridorBoard();
+
+      if (cell === 9) {
+        corridorGameCleared = true;
+        corridorGameActive = false;
+        playSound("ok");
+        fb.className = "feedback-toast ok";
+        fb.textContent = "🎉 탈출 성공! 유리 파편을 완벽하게 피해 운동장 출구(EXIT)까지 무사히 대피했습니다!";
+        document.getElementById("btnNext4a").style.display = "inline-flex";
+      } else {
+        fb.style.display = "none";
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (!corridorGameActive || corridorGameCleared) return;
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+        e.preventDefault();
+        if (e.key === "ArrowUp") movePlayer(-1, 0);
+        if (e.key === "ArrowDown") movePlayer(1, 0);
+        if (e.key === "ArrowLeft") movePlayer(0, -1);
+        if (e.key === "ArrowRight") movePlayer(0, 1);
+      }
+    });
+
+    /* =========================================================
+       [총정리 O/X 퀴즈 활동] (신규 추가!)
+       - 정답: 폭죽 파티클 + "⭕ 정답!" 표시
+       - 오답: "❌ 오답!" 엑스 표시 + 올바른 정답 & 해설 안내
+    ========================================================= */
+    const oxQuizList = [
+      {
+        q: "Q1. [1a] 지진이 발생했을 때 전화가 끊길 수 있으므로, 가족과 미리 만날 약속 장소(학교 운동장 등)를 정해 두고 비상 가방을 준비해 두어야 한다.",
+        answer: "O",
+        explain: "지진 발생 시 통신이 끊길 수 있어 가족·이웃과 미리 집합 장소를 약속하고 생수·손전등·구급상자가 든 비상 가방을 준비해 두는 것이 매우 중요합니다."
+      },
+      {
+        q: "Q2. [2a] 교실이나 집에서 지진이 발생해 흔들릴 때는, 창문 가까이에 서서 밖의 상황을 구경해야 한다.",
+        answer: "X",
+        explain: "유리창은 흔들림에 깨져 큰 부상을 입을 수 있습니다. 창문과 책장에서 멀리 떨어져 튼튼한 책상이나 식탁 아래로 들어가 다리를 꽉 잡아야 합니다."
+      },
+      {
+        q: "Q3. [2a] 놀이터에서 노는 중에 지진이 발생하면, 철제 미끄럼틀이나 담장 옆을 피해 건물과 시설물이 없는 넓은 공터로 대피해야 한다.",
+        answer: "O",
+        explain: "놀이터나 야외에서는 놀이기구, 담장, 간판, 전봇대가 넘어질 수 있으므로 머리를 보호하며 탁 트인 넓은 공터로 피해야 합니다."
+      },
+      {
+        q: "Q4. [3a] 지진이 나면 너무 무서우니까 소리를 지르며 혼자 계단으로 먼저 뛰어내려가는 것이 가장 안전하다.",
+        answer: "X",
+        explain: "공포에 휩싸여 혼자 뛰면 넘어지거나 계단에서 큰 사고가 날 수 있습니다. 심호흡으로 침착함을 유지하고 안내에 따라 질서 있게 이동해야 합니다."
+      },
+      {
+        q: "Q5. [4a] 큰 흔들림이 멈춘 뒤 밖으로 대피할 때는 가방이나 방석으로 머리를 보호하고, 유리 파편이나 부상자가 있는지 살피며 계단으로 이동한다.",
+        answer: "O",
+        explain: "여진으로 떨어지는 물건으로부터 머리를 가방으로 보호하고, 전기 차단기를 내린 뒤 유리 조각을 피해 계단으로 안전하게 이동해야 합니다."
+      }
+    ];
+
+    let currentQuizIdx = 0;
+    let quizCorrectCount = 0;
+    let quizAnsweredCurrent = false;
+
+    function renderOXQuizActivity(host) {
+      currentQuizIdx = 0;
+      quizCorrectCount = 0;
+      quizAnsweredCurrent = false;
+
+      host.innerHTML = `
+        <div class="ox-quiz-card">
+          <div class="ox-progress-badge" id="oxProgressBadge">총정리 O/X 퀴즈 · 1 / ${oxQuizList.length}번 문제</div>
+          <div class="ox-question-text" id="oxQuestionText">${oxQuizList[0].q}</div>
+
+          <div class="ox-buttons-row">
+            <button class="ox-btn ox-btn-o" id="btnOxO" onclick="submitOXAnswer('O')">
+              <span class="ox-symbol">⭕</span>
+              <span class="ox-label">맞다 (O)</span>
+            </button>
+            <button class="ox-btn ox-btn-x" id="btnOxX" onclick="submitOXAnswer('X')">
+              <span class="ox-symbol">❌</span>
+              <span class="ox-label">아니다 (X)</span>
+            </button>
+          </div>
+
+          <div class="quiz-result-banner" id="oxResultBanner"></div>
+
+          <div style="margin-top: 18px;">
+            <button class="btn btn-success" id="btnNextOx" style="display: none;" onclick="nextOXQuestion()">다음 문제 ▶</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function submitOXAnswer(userChoice) {
+      if (quizAnsweredCurrent) return;
+      quizAnsweredCurrent = true;
+
+      const item = oxQuizList[currentQuizIdx];
+      const banner = document.getElementById("oxResultBanner");
+      const btnO = document.getElementById("btnOxO");
+      const btnX = document.getElementById("btnOxX");
+      const nextBtn = document.getElementById("btnNextOx");
+
+      btnO.disabled = true;
+      btnX.disabled = true;
+
+      if (userChoice === item.answer) {
+        quizCorrectCount++;
+        playSound("ok");
+        launchFireworks();
+        banner.className = "quiz-result-banner correct";
+        banner.innerHTML = `
+          <div class="result-big-mark">🎆 ⭕ 정답! 🎆</div>
+          <p style="font-size: 0.98rem; line-height: 1.55;">${item.explain}</p>
+        `;
+      } else {
+        playSound("err");
+        banner.className = "quiz-result-banner wrong";
+        banner.innerHTML = `
+          <div class="result-big-mark">❌ 오답! (정답: ${item.answer === "O" ? "⭕ O" : "❌ X"})</div>
+          <p style="font-size: 0.98rem; line-height: 1.55;"><strong>올바른 정답은 [${item.answer}]입니다!</strong><br />${item.explain}</p>
+        `;
+      }
+
+      nextBtn.style.display = "inline-flex";
+      if (currentQuizIdx === oxQuizList.length - 1) {
+        nextBtn.textContent = "🎉 모든 퀴즈 완료! 수료증 받으러 가기 ▶";
+      } else {
+        nextBtn.textContent = "다음 문제 ▶";
+      }
+    }
+
+    function nextOXQuestion() {
+      currentQuizIdx++;
+      if (currentQuizIdx >= oxQuizList.length) {
+        goToNextChapter();
+        return;
+      }
+
+      quizAnsweredCurrent = false;
+      document.getElementById("oxProgressBadge").textContent = `총정리 O/X 퀴즈 · ${currentQuizIdx + 1} / ${oxQuizList.length}번 문제`;
+      document.getElementById("oxQuestionText").textContent = oxQuizList[currentQuizIdx].q;
+      document.getElementById("btnOxO").disabled = false;
+      document.getElementById("btnOxX").disabled = false;
+
+      const banner = document.getElementById("oxResultBanner");
+      banner.className = "quiz-result-banner";
+      banner.innerHTML = "";
+      document.getElementById("btnNextOx").style.display = "none";
+    }
+
+    /* =========================================================
+       엔딩 화면 출력
+    ========================================================= */
+    function showEnding() {
+      document.getElementById("stagePill").textContent = "탐험 완료!";
+      document.getElementById("domainBanner").classList.remove("active");
+      document.getElementById("endingSceneHost").innerHTML = comicSceneSVGs.playgroundEnding;
+      document.getElementById("certNameText").textContent = `${studentName} 학생`;
+      document.getElementById("quizScoreCell").textContent = `${oxQuizList.length}문항 중 ${quizCorrectCount}문항 정답!`;
+      document.getElementById("finalScoreSummary").textContent = `남은 하트 ${hearts}개 / 퀴즈 ${quizCorrectCount}개 정답 · 최우수 지킴이`;
+      playSound("ok");
+      launchFireworks();
+      switchView("viewEnding");
+    }
+  </script>
+</body>
+</html>
